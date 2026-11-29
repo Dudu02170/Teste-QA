@@ -28,5 +28,6 @@ export class HotelsPage {
   },10000,'Busca não apresentou hotéis nem estado vazio');
  }
  async sortByRating(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Avaliação e sugestões');}
+ async sortByRecommended(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Recomendados');}
  async firstHotel(){const card=await this.visible(this.s.card);return {name:await card.findElement(this.s.name).getText(),rating:await card.findElement(this.s.rating).getText(),price:await card.findElement(this.s.price).getText()};}
 }
