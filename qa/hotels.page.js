@@ -12,6 +12,8 @@ export class HotelsPage {
  }
  async visible(locator){const e=await this.driver.wait(until.elementLocated(locator),10000);await this.driver.wait(until.elementIsVisible(e),10000);return e;}
  async search(city){
+  if(typeof city!=='string'||!city.trim())throw new TypeError('Informe um destino não vazio como texto.');
+  city=city.trim();
   const previous=[...await this.driver.findElements(this.s.card),...await this.driver.findElements(this.s.empty)];
   const e=await this.visible(this.s.search);await e.clear();await e.sendKeys(city);
   await (await this.visible(this.s.submit)).click();

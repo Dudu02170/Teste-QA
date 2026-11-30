@@ -80,3 +80,27 @@ scenario('ordenar antes da pesquisa ou com resultado vazio nao cria hoteis',asyn
  await p.waitText('[data-testid="no-results"]','Nenhum hotel encontrado.');
  assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await hotelNames(p),recommended);
 });
+
+
+scenario('destino invalido e recusado antes de alterar busca ordenacao ou resultados',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const page=new HotelsPage(p.driver);
+ await page.search('Manaus');await page.sortByRating();
+ const state=()=>p.driver.executeScript(`return {query:document.getElementById('input-auto-complete').value,
+  sort:document.getElementById('sorting-selector').value,results:document.getElementById('results').innerHTML}`);
+ const before=await state();
+ for(const value of ['', '   ', null, undefined, 42, [], {}, false]){
+  await assert.rejects(()=>page.search(value),{name:'TypeError',message:'Informe um destino não vazio como texto.'});
+  assert.deepEqual(await state(),before,'erro de argumento nao deve limpar consulta ou aceitar resultado antigo');
+ }
+ assert.equal(await page.search('Cidade inexistente'),'empty');
+ assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await hotelNames(p),rated);
+});
+scenario('destino com espacos externos e normalizado e permite resultado vazio e recuperacao',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);
+ assert.equal(await page.search(' \nManaus\t '),'results');
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'Manaus');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
+ assert.equal(await page.search('  Cidade inexistente  '),'empty');
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'Cidade inexistente');
+ assert.equal(await page.search(' manaus '),'results');assert.deepEqual(await hotelNames(p),recommended);
+});
