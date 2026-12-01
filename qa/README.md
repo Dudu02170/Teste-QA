@@ -6,7 +6,7 @@ cd qa
 npm install
 npm test
 ```
-Requer Node.js 22+ e Chrome. Dez cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
+Requer Node.js 22+ e Chrome. Doze cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
 A URL qa/fixtures/hotels.html?delay=250 mantém os cartões anteriores por 250 ms antes de substituir o resultado e sinaliza aria-busy durante a busca. O teste usa as esperas do Page Object, sem sleep fixo no cenário, e verifica conclusão, estado vazio e recuperação. O atraso é da fixture; não simula nem mede uma integração de rede real.
 **A fixture valida a nova infraestrutura de automação. Ela não comprova o funcionamento do Trivago nem executa o main.py.**
 Para adaptar ao site real, forneça os seletores verificados à classe HotelsPage. Os atributos data-testid da fixture não são alegados como existentes no Trivago. Não há integração real agendada.
@@ -26,3 +26,10 @@ Com campo required vazio, o formulário não submete nem substitui os resultados
 search agora exige string não vazia após trim antes de tocar o driver. Erro TypeError explícito mantém consulta, ordenação e cartões anteriores. Strings válidas têm somente espaços externos removidos; destino sem hotéis continua retornando empty, sem ser confundido com argumento inválido. Não altera required, fixture, esperas ou asserções anteriores.
 
 Dois cenários novos (10 no total): oito argumentos inválidos preservam todo o DOM consultado e permitem busca válida depois; espaços externos com busca atrasada, estado vazio e recuperação. Os oito anteriores permanecem. Sintaxe e reprodução isolada do método real com driver adaptado verificadas localmente; evidência Selenium/logs no PR #1/Actions. Fixture local, sem Trivago, main.py, reserva ou serviço externo. Executar cd qa && npm install && npm test.
+
+## QA-TQA-003 — Ordenação durante busca aceita estado antigo redesenhado
+Reconfirmado no método real de 48e8352 com driver adaptado: após substituir cartões pela ordenação, search aceitava resultados visíveis mesmo com a busca pendente. Apenas staleness não prova que a busca terminou. Não é evidência de Trivago ou de rede real.
+
+O Page Object agora espera também a ausência do seletor busy, por padrão #results[aria-busy="true"], antes de aceitar cartões ou estado vazio. O seletor pode ser fornecido junto aos demais ao adaptar a uma página verificada; sem sinal correspondente permanece somente o contrato anterior de substituição/visibilidade. Fixture, required, ordenação e main.py não foram alterados.
+
+Dois Selenium novos, total 12, preservando os dez anteriores: hotéis→vazio e vazio→hotéis com ordenação enquanto a busca está ocupada. O teste retém somente o callback de setTimeout de 250 ms da fixture, redesenha pelo select real, verifica que a Promise permanece pendente por 600 ms (mais de um intervalo de polling) e então libera a conclusão. Confere estado final, aria-busy=false, consulta, seleção e dados. Controle temporal é somente da fixture local; sem backend Java, serviço externo, reserva ou execução de main.py/Trivago. Verificação isolada antes/depois e sintaxe aprovadas; logs/resultado integral no PR #1/Actions.

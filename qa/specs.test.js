@@ -104,3 +104,36 @@ scenario('destino com espacos externos e normalizado e permite resultado vazio e
  assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'Cidade inexistente');
  assert.equal(await page.search(' manaus '),'results');assert.deepEqual(await hotelNames(p),recommended);
 });
+
+async function holdNextSearch(p){
+ await p.driver.executeScript(`window.__qaNativeTimeout=window.setTimeout;
+  window.setTimeout=(callback,delay,...args)=>{
+   if(delay===250){window.__qaCompleteSearch=()=>{window.setTimeout=window.__qaNativeTimeout;window.__qaCompleteSearch=null;callback(...args);};return 0;}
+   return window.__qaNativeTimeout(callback,delay,...args);
+  };`);
+}
+for(const [initial,next,expected] of [['Manaus','Cidade inexistente','empty'],['Cidade inexistente','Manaus','results']]){
+ scenario('ordenacao durante busca '+initial+' para '+next+' nao aceita estado antigo redesenhado',async p=>{
+  await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);await page.search(initial);
+  await holdNextSearch(p);const pending=page.search(next);
+  // Observe rejection too, so a failure cannot become an unhandled Promise.
+  const observed=pending.then(state=>({state}),error=>({error:String(error)}));
+  try{
+   await p.driver.wait(()=>p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")==="true"&&typeof window.__qaCompleteSearch==="function"'),10000);
+   await page.sortByRating();
+   // The controlled fixture stays busy beyond one polling interval. This is an assertion
+   // of non-completion, not a sleep used to accept the eventual positive result.
+   const probe=await Promise.race([observed,new Promise(resolve=>setTimeout(()=>resolve({pending:true}),600))]);
+   assert.deepEqual(probe,{pending:true},'redesenhar resultados antigos nao conclui uma busca ainda ocupada');
+   assert.equal(await p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")'),'true');
+   await p.driver.executeScript('window.__qaCompleteSearch()');assert.equal(await pending,expected);
+   assert.equal(await p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")'),'false');
+   assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),next);
+   assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),'Avaliação e sugestões');
+   if(expected==='empty'){assert.deepEqual(await hotelNames(p),[]);await p.waitText('[data-testid="no-results"]','Nenhum hotel encontrado.');}
+   else {assert.deepEqual(await hotelNames(p),rated);assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});}
+  }finally{
+   await p.driver.executeScript('if(window.__qaCompleteSearch)window.__qaCompleteSearch();');await observed;
+  }
+ });
+}

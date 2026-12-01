@@ -5,6 +5,7 @@ export class HotelsPage {
   this.s={
    search:By.id('input-auto-complete'),submit:By.css('[data-testid="search-button"]'),
    empty:By.css('[data-testid="no-results"]'),
+   busy:By.css('#results[aria-busy="true"]'),
    sort:By.id('sorting-selector'),card:By.css('[data-testid="hotel-card"]'),
    name:By.css('[data-testid="hotel-name"]'),rating:By.css('[data-testid="hotel-rating"]'),
    price:By.css('[data-testid="hotel-price"]'),...selectors
@@ -20,6 +21,8 @@ export class HotelsPage {
   // A previous result must be replaced before accepting the next terminal state.
   if(previous.length) await this.driver.wait(until.stalenessOf(previous[0]),10000,'Resultados anteriores não foram substituídos');
   return this.driver.wait(async()=>{
+   // Sorting can replace old cards while the next search is still pending.
+   if((await this.driver.findElements(this.s.busy)).length)return false;
    for(const [state,locator] of [['results',this.s.card],['empty',this.s.empty]]){
     for(const element of await this.driver.findElements(locator)){
      try{if(await element.isDisplayed())return state;}
