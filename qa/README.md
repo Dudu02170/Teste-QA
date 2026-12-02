@@ -6,7 +6,7 @@ cd qa
 npm install
 npm test
 ```
-Requer Node.js 22+ e Chrome. Doze cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
+Requer Node.js 22+ e Chrome. Quatorze cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
 A URL qa/fixtures/hotels.html?delay=250 mantém os cartões anteriores por 250 ms antes de substituir o resultado e sinaliza aria-busy durante a busca. O teste usa as esperas do Page Object, sem sleep fixo no cenário, e verifica conclusão, estado vazio e recuperação. O atraso é da fixture; não simula nem mede uma integração de rede real.
 **A fixture valida a nova infraestrutura de automação. Ela não comprova o funcionamento do Trivago nem executa o main.py.**
 Para adaptar ao site real, forneça os seletores verificados à classe HotelsPage. Os atributos data-testid da fixture não são alegados como existentes no Trivago. Não há integração real agendada.
@@ -33,3 +33,12 @@ Reconfirmado no método real de 48e8352 com driver adaptado: após substituir ca
 O Page Object agora espera também a ausência do seletor busy, por padrão #results[aria-busy="true"], antes de aceitar cartões ou estado vazio. O seletor pode ser fornecido junto aos demais ao adaptar a uma página verificada; sem sinal correspondente permanece somente o contrato anterior de substituição/visibilidade. Fixture, required, ordenação e main.py não foram alterados.
 
 Dois Selenium novos, total 12, preservando os dez anteriores: hotéis→vazio e vazio→hotéis com ordenação enquanto a busca está ocupada. O teste retém somente o callback de setTimeout de 250 ms da fixture, redesenha pelo select real, verifica que a Promise permanece pendente por 600 ms (mais de um intervalo de polling) e então libera a conclusão. Confere estado final, aria-busy=false, consulta, seleção e dados. Controle temporal é somente da fixture local; sem backend Java, serviço externo, reserva ou execução de main.py/Trivago. Verificação isolada antes/depois e sintaxe aprovadas; logs/resultado integral no PR #1/Actions.
+
+## QA-TQA-004 — Busca antiga publica resultado sobre a consulta mais recente
+Reconfirmado na fixture de 5f6209d: cada submit agendava callback sem identidade. Concluir uma busca antiga liberava aria-busy com a nova ainda pendente; se terminasse depois, substituía o resultado mais recente. Reprodução local do script real confirmou Manaus sobrescrevendo o vazio de Cidade inexistente.
+
+A fixture agora associa uma versão a cada submissão e só a mais recente pode publicar rows/encerrar aria-busy. Não cancela requests de rede: não existe rede nessa fixture. Mantém seleção de ordenação, validação required, dados dos hotéis e Page Object.
+
+Duas novas regressões Selenium, total 14, mantêm os 12 anteriores: callback antigo termina primeiro sem publicar/liberar busy; callback antigo termina depois sem substituir vazio atual. Usam formulário/select reais e fila explícita que retém somente os callbacks de 250 ms; liberação controlada em ambas as ordens, sem sleep fixo ou chamada de funções internas. Recuperação via Page Object confere nome/nota/preço e ordenação. Adaptadores, dependências e main.py permanecem intactos. Sintaxe/diff e reprodução local aprovados; resultado/logs no Actions/PR #1.
+
+Limites: melhoria do exercício e fixture local, sem teste do Trivago, backend Java, reservas, requests reais ou serviço externo. Não implementa protocolo de concorrência no Page Object nem comprova cancelamento externo. Branch qa/test-automation, PR #1 em rascunho para revisão, fora da main e sem merge/force-push.
