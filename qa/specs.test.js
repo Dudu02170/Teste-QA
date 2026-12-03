@@ -181,3 +181,28 @@ scenario('busca antiga concluida depois nao substitui vazio da consulta mais rec
  assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await hotelNames(p),rated);
  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
 });
+
+for(const [initial,next,expected] of [['Manaus','Cidade inexistente','empty'],['Cidade inexistente','Manaus','results']]){
+ scenario('coleta do primeiro hotel aguarda busca '+initial+' para '+next,async p=>{
+  await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);await page.search(initial);await page.sortByRating();
+  await holdNextSearch(p);const pendingSearch=page.search(next),searchObserved=pendingSearch.then(state=>({state}),error=>({error:String(error)}));
+  let reading;
+  try{
+   await p.driver.wait(()=>p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")==="true"&&typeof window.__qaCompleteSearch==="function"'),10000);
+   reading=page.firstHotel().then(hotel=>({hotel}),error=>({name:error.name,message:error.message}));
+   await page.sortByRecommended();await page.sortByRating();
+   const probe=await Promise.race([reading,new Promise(resolve=>setTimeout(()=>resolve({pending:true}),600))]);
+   assert.deepEqual(probe,{pending:true},'coleta não pode aceitar cartão ou vazio antigos durante busca ocupada');
+   await p.driver.executeScript('window.__qaCompleteSearch()');assert.equal(await pendingSearch,expected);
+   if(expected==='empty'){
+    assert.deepEqual(await reading,{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});assert.deepEqual(await hotelNames(p),[]);
+    await assert.rejects(()=>page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
+   }else assert.deepEqual(await reading,{hotel:{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'}});
+   assert.equal(await busyState(p),'false');assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),next);
+   assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),'Avaliação e sugestões');
+  }finally{
+   await p.driver.executeScript('if(window.__qaCompleteSearch)window.__qaCompleteSearch();');await searchObserved;if(reading)await reading;
+  }
+  assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+ });
+}

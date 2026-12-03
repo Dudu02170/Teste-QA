@@ -34,5 +34,22 @@ export class HotelsPage {
  }
  async sortByRating(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Avaliação e sugestões');}
  async sortByRecommended(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Recomendados');}
- async firstHotel(){const card=await this.visible(this.s.card);return {name:await card.findElement(this.s.name).getText(),rating:await card.findElement(this.s.rating).getText(),price:await card.findElement(this.s.price).getText()};}
+ async firstHotel(){
+  return this.driver.wait(async()=>{
+   try{
+    if((await this.driver.findElements(this.s.busy)).length)return false;
+    for(const empty of await this.driver.findElements(this.s.empty)){
+     if(await empty.isDisplayed())throw new Error('Nenhum hotel disponível no resultado atual.');
+    }
+    for(const card of await this.driver.findElements(this.s.card)){
+     if(!await card.isDisplayed())continue;
+     const hotel={name:await card.findElement(this.s.name).getText(),rating:await card.findElement(this.s.rating).getText(),price:await card.findElement(this.s.price).getText()};
+     // Uma busca iniciada durante a leitura também exige nova espera.
+     if((await this.driver.findElements(this.s.busy)).length)return false;
+     return hotel;
+    }
+   }catch(error){if(error.name!=='StaleElementReferenceError')throw error;}
+   return false;
+  },10000,'Não foi possível ler um hotel do resultado atual');
+ }
 }
