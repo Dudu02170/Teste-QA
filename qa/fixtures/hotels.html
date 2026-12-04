@@ -11,10 +11,14 @@ function render(){
  const visibleRows=[...rows];
  if(document.querySelector('select').selectedIndex===1)visibleRows.sort((a,b)=>b.rating-a.rating);
  document.querySelector('#results').innerHTML=visibleRows.length?visibleRows.map(h=>'<article data-testid="hotel-card"><h2 data-testid="hotel-name">'+h.name+'</h2><span data-testid="hotel-rating">'+h.rating+'</span><span data-testid="hotel-price">R$ '+h.price.toFixed(2).replace('.',',')+'</span></article>').join(''):'<p data-testid="no-results" role="status">Nenhum hotel encontrado.</p>';}
+const destination=document.querySelector('#input-auto-complete');
+destination.addEventListener('input',()=>destination.setCustomValidity(''));
 document.querySelector('#search').onsubmit=e=>{
  e.preventDefault();
+ const city=destination.value.trim();
+ if(!city){destination.setCustomValidity('Informe um destino não vazio como texto.');destination.reportValidity();return;}
+ destination.setCustomValidity('');
  const version=++searchVersion;
- const city=document.querySelector('input').value;
  const nextRows=hotels.filter(h=>h.city.toLowerCase()===city.toLowerCase());
  const results=document.querySelector('#results');
  results.setAttribute('aria-busy','true');
