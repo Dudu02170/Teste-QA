@@ -240,3 +240,42 @@ scenario('consulta nativa so com espacos nao invalida conclusao de busca valida 
  assert.equal(await (await p.element('#input-auto-complete')).getAttribute('validationMessage'),'');
  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
 });
+
+async function clearedSearch(p,order){
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'');
+ assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),order);
+ assert.equal(await busyState(p),'false');
+ assert.equal(await p.driver.executeScript('return document.getElementById("results").childElementCount'),0);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'input-auto-complete');
+ assert.equal(await p.driver.executeScript('return document.getElementById("input-auto-complete").validity.customError'),false);
+ assert.equal(await p.driver.executeScript('return document.getElementById("input-auto-complete").required'),true);
+}
+scenario('limpar busca remove resultados e erro de validacao mantendo ordenacao e permite nova consulta',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const page=new HotelsPage(p.driver);
+ await page.search('Manaus');await page.sortByRating();
+ await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Avaliação e sugestões');
+ assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+ assert.equal(await page.search('Cidade inexistente'),'empty');await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Avaliação e sugestões');
+ await p.fill('#input-auto-complete','   ');await p.click('[data-testid="search-button"]');
+ assert.equal(await p.driver.executeScript('return document.getElementById("input-auto-complete").validity.customError'),true);
+ await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Avaliação e sugestões');
+ await page.sortByRecommended();assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
+});
+scenario('limpar busca pendente invalida callback antigo sem restaurar cartoes ou encerrar consulta nova',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);
+ await page.search('Manaus');await page.sortByRating();await holdOverlappingSearches(p);
+ try{
+  await queueSearch(p,'Manaus',1);assert.equal(await busyState(p),'true');
+  await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Avaliação e sugestões');
+  await p.driver.executeScript('window.__qaQueuedSearches[0]()');await clearedSearch(p,'Avaliação e sugestões');
+  await queueSearch(p,'Cidade inexistente',2);assert.equal(await busyState(p),'true');
+  await p.driver.executeScript('window.__qaQueuedSearches[0]()');assert.equal(await busyState(p),'true');
+  assert.equal(await p.driver.executeScript('return document.getElementById("results").childElementCount'),0);
+  await p.driver.executeScript('window.__qaQueuedSearches[1]()');assert.equal(await busyState(p),'false');
+  await p.waitText('[data-testid="no-results"]','Nenhum hotel encontrado.');
+  assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'Cidade inexistente');
+ }finally{await p.driver.executeScript('window.setTimeout=window.__qaRaceTimeout;for(const done of window.__qaQueuedSearches)done();');}
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+});
