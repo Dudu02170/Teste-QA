@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Fixture QA de hotéis</title>
+<h1>Busca de hotéis — fixture local</h1>
+<form id="search"><input id="input-auto-complete" required aria-label="Destino"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
+<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option></select></label>
+<div id="results"></div>
+<script>
+const hotels=[{city:'Manaus',name:'Hotel QA Centro',rating:8.2,price:250},{city:'Manaus',name:'Hotel QA Rio',rating:9.4,price:320}];
+let rows=[],searchVersion=0;
+const searchDelay=Math.min(1000,Math.max(0,Number(new URLSearchParams(location.search).get('delay'))||0));
+function render(){
+ const visibleRows=[...rows];
+ if(document.querySelector('select').selectedIndex===1)visibleRows.sort((a,b)=>b.rating-a.rating);
+ document.querySelector('#results').innerHTML=visibleRows.length?visibleRows.map(h=>'<article data-testid="hotel-card"><h2 data-testid="hotel-name">'+h.name+'</h2><span data-testid="hotel-rating">'+h.rating+'</span><span data-testid="hotel-price">R$ '+h.price.toFixed(2).replace('.',',')+'</span></article>').join(''):'<p data-testid="no-results" role="status">Nenhum hotel encontrado.</p>';}
+const destination=document.querySelector('#input-auto-complete');
+destination.addEventListener('input',()=>destination.setCustomValidity(''));
+
+document.querySelector('#search').addEventListener('reset',()=>{
+ // Invalida somente as conclusões locais ainda pendentes.
+ searchVersion++;
+ rows=[];
+ destination.setCustomValidity('');
+ const results=document.querySelector('#results');
+ results.replaceChildren();
+ results.setAttribute('aria-busy','false');
+ destination.focus();
+});
+
+document.querySelector('#search').onsubmit=e=>{
+ e.preventDefault();
+ const city=destination.value.trim();
+ if(!city){destination.setCustomValidity('Informe um destino não vazio como texto.');destination.reportValidity();return;}
+ destination.setCustomValidity('');
+ const version=++searchVersion;
+ const nextRows=hotels.filter(h=>h.city.toLowerCase()===city.toLowerCase());
+ const results=document.querySelector('#results');
+ results.setAttribute('aria-busy','true');
+ // Só a busca mais recente pode publicar resultados e encerrar o carregamento.
+ const complete=()=>{if(version!==searchVersion)return;rows=nextRows;render();results.setAttribute('aria-busy','false');};
+ // With a delay, old cards intentionally remain visible until replacement.
+ if(searchDelay)setTimeout(complete,searchDelay);else complete();
+};
+// Ordenação é uma projeção: não muda a sequência recomendada nem perde a seleção ao buscar.
+document.querySelector('select').onchange=()=>render();
+</script></html>

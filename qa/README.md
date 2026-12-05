@@ -1,0 +1,67 @@
+# Migração do exercício para JavaScript + Selenium
+O arquivo main.py é um exercício de automação de um site externo, não um back-end próprio.
+Esta suíte adiciona um Page Object em JavaScript, esperas explícitas e asserções, mantendo o Python original.
+```sh
+cd qa
+npm install
+npm test
+```
+Requer Node.js 22+ e Chrome. Quatorze cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
+A URL qa/fixtures/hotels.html?delay=250 mantém os cartões anteriores por 250 ms antes de substituir o resultado e sinaliza aria-busy durante a busca. O teste usa as esperas do Page Object, sem sleep fixo no cenário, e verifica conclusão, estado vazio e recuperação. O atraso é da fixture; não simula nem mede uma integração de rede real.
+**A fixture valida a nova infraestrutura de automação. Ela não comprova o funcionamento do Trivago nem executa o main.py.**
+Para adaptar ao site real, forneça os seletores verificados à classe HotelsPage. Os atributos data-testid da fixture não são alegados como existentes no Trivago. Não há integração real agendada.
+JUnit e evidências nas falhas em reports/. GitHub Actions executa a fixture. Nenhuma reserva é feita.
+
+## QA-TQA-001 — Ordem selecionada divergente dos cartões
+Na versão `21df1ad`, escolher Recomendados depois de Avaliação mantinha a ordem por nota. Uma nova busca fazia o inverso: mantinha Avaliação selecionada, mas mostrava a ordem recomendada. O defeito foi reproduzido com o script real da fixture.
+
+A renderização agora ordena uma cópia dos resultados, preservando a sequência recomendada e aplicando a opção atual após cada busca. O Page Object oferece `sortByRecommended`. Três regressões Selenium cobrem alternância repetida com preservação de nome/nota/preço, novas buscas atrasadas/estado vazio com a ordem selecionada e ordenação sem hotéis. Os cinco testes anteriores permanecem ativos.
+
+Esta correção melhora a fixture do exercício e sua automação; não altera nem valida o Trivago real ou o Python original. O atraso continua somente local, sem serviço externo. Evidência final e logs do Actions devem ser conferidos no PR #1.
+
+
+## QA-TQA-002 — Destino vazio pode deixar Page Object esperando uma busca não enviada
+Com campo required vazio, o formulário não submete nem substitui os resultados; a espera do Page Object podia terminar em timeout, após limpar a consulta. Tipos não textuais também chegavam ao WebDriver sem diagnóstico útil.
+
+search agora exige string não vazia após trim antes de tocar o driver. Erro TypeError explícito mantém consulta, ordenação e cartões anteriores. Strings válidas têm somente espaços externos removidos; destino sem hotéis continua retornando empty, sem ser confundido com argumento inválido. Não altera required, fixture, esperas ou asserções anteriores.
+
+Dois cenários novos (10 no total): oito argumentos inválidos preservam todo o DOM consultado e permitem busca válida depois; espaços externos com busca atrasada, estado vazio e recuperação. Os oito anteriores permanecem. Sintaxe e reprodução isolada do método real com driver adaptado verificadas localmente; evidência Selenium/logs no PR #1/Actions. Fixture local, sem Trivago, main.py, reserva ou serviço externo. Executar cd qa && npm install && npm test.
+
+## QA-TQA-003 — Ordenação durante busca aceita estado antigo redesenhado
+Reconfirmado no método real de 48e8352 com driver adaptado: após substituir cartões pela ordenação, search aceitava resultados visíveis mesmo com a busca pendente. Apenas staleness não prova que a busca terminou. Não é evidência de Trivago ou de rede real.
+
+O Page Object agora espera também a ausência do seletor busy, por padrão #results[aria-busy="true"], antes de aceitar cartões ou estado vazio. O seletor pode ser fornecido junto aos demais ao adaptar a uma página verificada; sem sinal correspondente permanece somente o contrato anterior de substituição/visibilidade. Fixture, required, ordenação e main.py não foram alterados.
+
+Dois Selenium novos, total 12, preservando os dez anteriores: hotéis→vazio e vazio→hotéis com ordenação enquanto a busca está ocupada. O teste retém somente o callback de setTimeout de 250 ms da fixture, redesenha pelo select real, verifica que a Promise permanece pendente por 600 ms (mais de um intervalo de polling) e então libera a conclusão. Confere estado final, aria-busy=false, consulta, seleção e dados. Controle temporal é somente da fixture local; sem backend Java, serviço externo, reserva ou execução de main.py/Trivago. Verificação isolada antes/depois e sintaxe aprovadas; logs/resultado integral no PR #1/Actions.
+
+## QA-TQA-004 — Busca antiga publica resultado sobre a consulta mais recente
+Reconfirmado na fixture de 5f6209d: cada submit agendava callback sem identidade. Concluir uma busca antiga liberava aria-busy com a nova ainda pendente; se terminasse depois, substituía o resultado mais recente. Reprodução local do script real confirmou Manaus sobrescrevendo o vazio de Cidade inexistente.
+
+A fixture agora associa uma versão a cada submissão e só a mais recente pode publicar rows/encerrar aria-busy. Não cancela requests de rede: não existe rede nessa fixture. Mantém seleção de ordenação, validação required, dados dos hotéis e Page Object.
+
+Duas novas regressões Selenium, total 14, mantêm os 12 anteriores: callback antigo termina primeiro sem publicar/liberar busy; callback antigo termina depois sem substituir vazio atual. Usam formulário/select reais e fila explícita que retém somente os callbacks de 250 ms; liberação controlada em ambas as ordens, sem sleep fixo ou chamada de funções internas. Recuperação via Page Object confere nome/nota/preço e ordenação. Adaptadores, dependências e main.py permanecem intactos. Sintaxe/diff e reprodução local aprovados; resultado/logs no Actions/PR #1.
+
+Limites: melhoria do exercício e fixture local, sem teste do Trivago, backend Java, reservas, requests reais ou serviço externo. Não implementa protocolo de concorrência no Page Object nem comprova cancelamento externo. Branch qa/test-automation, PR #1 em rascunho para revisão, fora da main e sem merge/force-push.
+
+## QA-TQA-005 — Coleta aceita cartão antigo enquanto uma busca está ocupada
+Reconfirmado no método real de 3082bf9 com driver mínimo: firstHotel lia nome/nota/preço de cartão visível mesmo com aria-busy=true. Também aguardava o timeout de cartão quando a pesquisa terminava legitimamente vazia. Agora espera ausência do seletor busy, recusa vazio visível com Error “Nenhum hotel disponível no resultado atual.” e repete a leitura completa apenas em StaleElementReferenceError. Demais erros propagam. Nova busca detectada durante a leitura exige nova espera. Formato name/rating/price e seletores configuráveis preservados.
+
+Dois novos Selenium (16 no total, mantendo os 14 anteriores) retêm somente o callback local de 250 ms: coleta permanece pendente durante hotéis→vazio e vazio→hotéis, inclusive com ordenação redesenhando dados antigos; conclusão confere erro vazio explícito ou hotel completo, seleção/consulta/busy e recuperação. O teste observa ambas as Promises e libera a fixture no finally. A prova de não conclusão usa 600 ms como nos cenários anteriores; não é sleep para aceitar o sucesso. Fixture, adaptadores, suporte, dependências e main.py intactos.
+
+Verificação isolada do método real antes/depois e sintaxe/diff locais; conferir resultado/logs no Actions/PR #1 antes de declarar aprovado. Sem runtime/site Trivago, backend Java, rede, reserva ou dados reais. O seletor busy deve representar o sinal de uma página real previamente verificada; sem esse sinal, não há garantia sobre carregamento não exposto no DOM. Não sincroniza chamadas concorrentes de search nem oferece snapshot atômico do DOM. Mesma branch qa/test-automation e PR #1 em rascunho, fora da main e sem merge/force-push. Executar cd qa && npm install && npm test.
+
+## QA-TQA-006 — Formulário nativo diverge da validação de destino
+Reconfirmado em 48a60f9: o Page Object já recusa texto vazio após trim, mas o formulário da fixture compara o destino bruto. Digitar espaços externos gera falso vazio; whitespace-only satisfaz required e dispara pesquisa. O script real isolado reproduziu ambos, com adaptadores mínimos (não navegador/site real).
+
+Correção somente na fixture: trim para comparar destino, mantendo texto digitado; whitespace-only informa validade customizada antes de incrementar a versão da pesquisa ou alterar resultados/busy. Digitação posterior limpa o erro e permite submit válido; required original continua ativo. Consulta inválida não cancela uma busca válida já pendente. Page Object, dados dos hotéis, ordenação e main.py não mudam.
+
+Dois Selenium novos, 18 no total, mantendo os 16 anteriores intactos. Exercitam formulário nativo com espaços/maiúsculas, erro/recuperação e resultado anterior preservado; submissão inválida durante callback retido conserva busy/resultado e permite concluir a busca válida. O segundo reutiliza o controle temporal local existente e a observação de 600 ms, sem sleep para aceitar sucesso. Nome/nota/preço, seleção e estado final continuam conferidos; callbacks liberados em finally. Sintaxe e sondagem do script real verificadas; resultado integral/logs devem ser conferidos no Actions/PR #1.
+
+Limites: melhora o exercício e sua fixture local, sem Trivago, backend Java, requests reais, reservas, dados reais ou serviços novos. Validação nativa conferida somente no Chrome do CI; não prova comportamento de outros navegadores. Não é correção do site real ou do Python original. Mesma branch qa/test-automation, PR #1 em rascunho e fora da main; sem merge/force-push. Executar cd qa && npm install && npm test.
+
+## Limpar a busca na fixture local
+O botão Limpar busca usa reset nativo para esvaziar o destino e remover cartões/estado vazio, limpa o erro customizado e devolve foco ao destino. Mantém required e a ordenação escolhida. Se houver callback local pendente, incrementa a versão da pesquisa para que ele não restaure resultados nem encerre uma consulta nova. Não cancela requisição de rede, pois a fixture não faz rede.
+
+Aceitação: limpar hotéis, resultado vazio ou destino inválido restaura estado inicial e permite pesquisar novamente com dados completos. Limpar durante atraso controlado remove busy; conclusão antiga antes/depois de nova consulta não publica cartões nem libera busy da consulta nova. Dois Selenium novos, 20 previstos, mantendo os 18 anteriores, Page Object, suporte/adaptadores/dependências e main.py intactos. Usam formulário/reset/select reais, callbacks locais retidos pelo helper existente e foco/validade no Chrome. Sintaxe e sonda do script real isolado aprovadas; conferir Actions/logs antes de declarar aprovado.
+
+Limites: exercício/fixture local, sem Trivago, backend Java, reserva ou serviços externos. Não implementa cancelamento de Promise de search do Page Object quando outra ação limpa a UI; chamadas dos testes permanecem sequenciais, e o cenário pendente usa o formulário nativo. Sem garantia de comportamento em outros navegadores. Mesma branch qa/test-automation, PR #1 em rascunho, fora da main e sem merge/force-push.
