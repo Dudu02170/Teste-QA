@@ -54,3 +54,6 @@ Python · Selenium WebDriver · ChromeDriver
 ## Autor
 
 **Eduardo Consul** · [LinkedIn](https://www.linkedin.com/in/eduardo-consul/) · [GitHub](https://github.com/Dudu02170)
+
+## Exercício local com regressão automatizada
+A suíte em `qa/` usa uma fixture local de hotéis. Além de recomendação e avaliação, oferece **Menor preço**, preservando nome, nota, valor e a seleção após novas buscas ou limpeza. O Page Object JavaScript e os testes Selenium dessa fixture não acessam o Trivago real nem alteram `main.py`. Execução e limites em [qa/README.md](qa/README.md).

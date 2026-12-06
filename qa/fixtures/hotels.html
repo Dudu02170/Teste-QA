@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Fixture QA de hotéis</title>
 <h1>Busca de hotéis — fixture local</h1>
 <form id="search"><input id="input-auto-complete" required aria-label="Destino"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
-<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option></select></label>
+<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option></select></label>
 <div id="results"></div>
 <script>
 const hotels=[{city:'Manaus',name:'Hotel QA Centro',rating:8.2,price:250},{city:'Manaus',name:'Hotel QA Rio',rating:9.4,price:320}];
@@ -10,6 +10,7 @@ const searchDelay=Math.min(1000,Math.max(0,Number(new URLSearchParams(location.s
 function render(){
  const visibleRows=[...rows];
  if(document.querySelector('select').selectedIndex===1)visibleRows.sort((a,b)=>b.rating-a.rating);
+ if(document.querySelector('select').selectedIndex===2)visibleRows.sort((a,b)=>a.price-b.price);
  document.querySelector('#results').innerHTML=visibleRows.length?visibleRows.map(h=>'<article data-testid="hotel-card"><h2 data-testid="hotel-name">'+h.name+'</h2><span data-testid="hotel-rating">'+h.rating+'</span><span data-testid="hotel-price">R$ '+h.price.toFixed(2).replace('.',',')+'</span></article>').join(''):'<p data-testid="no-results" role="status">Nenhum hotel encontrado.</p>';}
 const destination=document.querySelector('#input-auto-complete');
 destination.addEventListener('input',()=>destination.setCustomValidity(''));

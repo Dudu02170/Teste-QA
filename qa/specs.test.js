@@ -279,3 +279,49 @@ scenario('limpar busca pendente invalida callback antigo sem restaurar cartoes o
  assert.equal(await page.search('Manaus'),'results');
  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
 });
+
+async function addPriceHotel(p){
+ // Produto fictício explícito só deste cenário, para distinguir preço de recomendação e avaliação.
+ await p.driver.executeScript('hotels.push({city:"Manaus",name:"Hotel QA Bairro",rating:7.5,price:199.90})');
+}
+const priceOrder=['Hotel QA Bairro','Hotel QA Centro','Hotel QA Rio'];
+scenario('menor preco reordena dados numericos preservando recomendacao avaliacao consulta e limpeza',async p=>{
+ await p.open('/qa/fixtures/hotels.html');await addPriceHotel(p);const page=new HotelsPage(p.driver);
+ const source=await p.driver.executeScript('return hotels');
+ await page.search('Manaus');assert.deepEqual(await hotelNames(p),[...recommended,'Hotel QA Bairro']);
+ const cards=()=>p.driver.executeScript('return [...document.querySelectorAll("[data-testid=hotel-card]")].map(e=>e.textContent).sort()');
+ const original=await cards();
+ await page.sortByRating();assert.deepEqual(await hotelNames(p),[...rated,'Hotel QA Bairro']);
+ await page.sortByLowestPrice();assert.deepEqual(await hotelNames(p),priceOrder);
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Bairro',rating:'7.5',price:'R$ 199,90'});
+ assert.deepEqual(await cards(),original);assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+ await page.sortByRecommended();assert.deepEqual(await hotelNames(p),[...recommended,'Hotel QA Bairro']);
+ await page.sortByLowestPrice();assert.equal(await page.search('Cidade inexistente'),'empty');
+ assert.deepEqual(await hotelNames(p),[]);assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),'Menor preço');
+ assert.equal(await page.search('manaus'),'results');assert.deepEqual(await hotelNames(p),priceOrder);
+ await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Menor preço');
+ assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await hotelNames(p),priceOrder);
+ assert.deepEqual(await cards(),original);assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+});
+scenario('menor preco durante pesquisa pendente nao libera coleta ou estado vazio antigo',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');await addPriceHotel(p);const page=new HotelsPage(p.driver);
+ assert.equal(await page.search('Cidade inexistente'),'empty');await holdNextSearch(p);
+ const pending=page.search('Manaus'),observed=pending.then(state=>({state}),error=>({error:String(error)}));let reading;
+ try{
+  await p.driver.wait(()=>p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")==="true"&&typeof window.__qaCompleteSearch==="function"'),10000);
+  await page.sortByLowestPrice();assert.equal(await busyState(p),'true');
+  reading=page.firstHotel().then(hotel=>({hotel}),error=>({error:error.message}));
+  const probe=await Promise.race([Promise.all([observed,reading]),new Promise(resolve=>setTimeout(()=>resolve({pending:true}),600))]);
+  assert.deepEqual(probe,{pending:true},'ordenar vazio anterior não conclui pesquisa nem coleta');
+  await p.driver.executeScript('window.__qaCompleteSearch()');
+  assert.equal(await pending,'results');
+  assert.deepEqual(await reading,{hotel:{name:'Hotel QA Bairro',rating:'7.5',price:'R$ 199,90'}});
+  assert.deepEqual(await hotelNames(p),priceOrder);assert.equal(await busyState(p),'false');
+  assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),'Menor preço');
+ }finally{
+  await p.driver.executeScript('if(window.__qaCompleteSearch)window.__qaCompleteSearch();');await observed;if(reading)await reading;
+ }
+ assert.equal(await page.search('Cidade inexistente'),'empty');
+ await assert.rejects(()=>page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
+ assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await hotelNames(p),priceOrder);
+});
