@@ -57,3 +57,5 @@ Python · Selenium WebDriver · ChromeDriver
 
 ## Exercício local com regressão automatizada
 A suíte em `qa/` usa uma fixture local de hotéis. Além de recomendação e avaliação, oferece **Menor preço**, preservando nome, nota, valor e a seleção após novas buscas ou limpeza. O Page Object JavaScript e os testes Selenium dessa fixture não acessam o Trivago real nem alteram `main.py`. Execução e limites em [qa/README.md](qa/README.md).
+
+Na fixture local, limpar uma busca pendente também encerra a espera do Page Object: `search` retorna `cancelled`, e uma coleta pendente informa que a busca foi limpa. Uma nova pesquisa continua disponível; isso não representa cancelamento de rede ou integração com o Trivago.

@@ -6,7 +6,7 @@ cd qa
 npm install
 npm test
 ```
-Requer Node.js 22+ e Chrome. Quatorze cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
+Requer Node.js 22+ e Chrome. Vinte e cinco cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
 A URL qa/fixtures/hotels.html?delay=250 mantém os cartões anteriores por 250 ms antes de substituir o resultado e sinaliza aria-busy durante a busca. O teste usa as esperas do Page Object, sem sleep fixo no cenário, e verifica conclusão, estado vazio e recuperação. O atraso é da fixture; não simula nem mede uma integração de rede real.
 **A fixture valida a nova infraestrutura de automação. Ela não comprova o funcionamento do Trivago nem executa o main.py.**
 Para adaptar ao site real, forneça os seletores verificados à classe HotelsPage. Os atributos data-testid da fixture não são alegados como existentes no Trivago. Não há integração real agendada.
@@ -64,7 +64,7 @@ O botão Limpar busca usa reset nativo para esvaziar o destino e remover cartõe
 
 Aceitação: limpar hotéis, resultado vazio ou destino inválido restaura estado inicial e permite pesquisar novamente com dados completos. Limpar durante atraso controlado remove busy; conclusão antiga antes/depois de nova consulta não publica cartões nem libera busy da consulta nova. Dois Selenium novos, 20 previstos, mantendo os 18 anteriores, Page Object, suporte/adaptadores/dependências e main.py intactos. Usam formulário/reset/select reais, callbacks locais retidos pelo helper existente e foco/validade no Chrome. Sintaxe e sonda do script real isolado aprovadas; conferir Actions/logs antes de declarar aprovado.
 
-Limites: exercício/fixture local, sem Trivago, backend Java, reserva ou serviços externos. Não implementa cancelamento de Promise de search do Page Object quando outra ação limpa a UI; chamadas dos testes permanecem sequenciais, e o cenário pendente usa o formulário nativo. Sem garantia de comportamento em outros navegadores. Mesma branch qa/test-automation, PR #1 em rascunho, fora da main e sem merge/force-push.
+Limites: exercício/fixture local, sem Trivago, backend Java, reserva ou serviços externos. A limitação anterior de Promise pendente após limpeza é tratada em QA-TQA-007 abaixo; os cenários desta seção continuam usando o formulário nativo. Sem garantia de comportamento em outros navegadores. Mesma branch qa/test-automation, PR #1 em rascunho, fora da main e sem merge/force-push.
 
 ## Ordenação por menor preço na fixture
 A opção Menor preço ordena numericamente uma cópia dos resultados; recomendação e avaliação mantêm as ordens anteriores. O Page Object oferece sortByLowestPrice com o seletor configurável existente. Seleção permanece após nova busca, vazio e limpeza, sem alterar o catálogo ou o protocolo de busca/espera.
@@ -72,3 +72,12 @@ A opção Menor preço ordena numericamente uma cópia dos resultados; recomenda
 Aceitação: dois Selenium novos, 22 previstos com os 20 anteriores intactos. Um hotel fictício de R$ 199,90/nota 7,5 é acrescentado somente nesses cenários, distinguindo preço de avaliação e recomendação. Conferem todos os dados/ordens, catálogo preservado, vazio/limpeza/reconsulta e pesquisa/coleta pendentes com callback local retido, liberado em finally. Suporte, dependências e main.py intactos. Resultado/logs no Actions/PR #1 antes de declarar aprovado.
 
 Limites: ampliação do exercício/fixture local, sem Trivago, rede, reserva, backend Java, serviço ou dado real. Esperas usam sinais da fixture; não valida seletores de um site externo nem concorrência entre chamadas do Page Object. Mesma branch qa/test-automation/PR #1 em rascunho, fora da main.
+
+## QA-TQA-007 — Limpeza encerrava a UI mas deixava pesquisa/coleta em timeout
+Reconfirmado em c6fb383: reset remove cartões/vazio e libera busy, enquanto search e firstHotel continuam esperando um estado terminal que já não existe. O método search real com driver mínimo isolado reproduziu a espera sem conclusão; não é evidência de site real.
+
+A fixture mantém data-reset-version no contêiner de resultados e incrementa somente ao limpar. Marca data-search-state=cleared até o próximo submit válido. O Page Object observa a revisão capturada no início: search retorna cancelled quando ela muda, e firstHotel rejeita com Busca limpa antes da coleta de hotel. O contador persiste durante nova consulta, evitando confundir a operação limpa com resultado da seguinte. Callbacks locais obsoletos continuam invalidados pela versão de pesquisa existente; não há cancelamento de rede.
+
+Três Selenium novos (25 previstos, mantendo os 22 anteriores): hotéis/vazio → pesquisa/coleta pendentes → limpeza antes de liberar callback; primeira busca sem resultado anterior, limpeza e nova consulta nativa pendente. Conferem as duas Promises, foco/validade/seleção, contador, não publicação de callback antigo, estado final e recuperação com nome/nota/preço. Observação de pendência de 600 ms é uma asserção negativa já usada na suíte; não aceita sucesso por sleep. Callbacks são liberados em finally, e rejeições são observadas. Sintaxe e métodos reais isolados aprovados; execução integral/logs no Actions/PR #1 antes de declarar aprovado.
+
+Contrato: search retorna results, empty ou cancelled; argumentos inválidos mantêm TypeError anterior. reset/cleared são seletores configuráveis, com atributos da fixture local; numa página sem esses sinais permanece o comportamento anterior, sem garantia de cancelamento. Não fornece snapshot atômico nem coordena buscas simultâneas sem limpeza. Não altera main.py, suporte, adaptadores, dependências ou asserções anteriores; sem backend Java, Trivago, serviço/requisição/reserva ou dados reais. Mesma branch qa/test-automation e PR #1 em rascunho, fora da main e sem merge/force-push. Executar cd qa && npm install && npm test.

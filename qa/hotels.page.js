@@ -6,21 +6,33 @@ export class HotelsPage {
    search:By.id('input-auto-complete'),submit:By.css('[data-testid="search-button"]'),
    empty:By.css('[data-testid="no-results"]'),
    busy:By.css('#results[aria-busy="true"]'),
+   reset:By.css('#results[data-reset-version]'),cleared:By.css('#results[data-search-state="cleared"]'),
    sort:By.id('sorting-selector'),card:By.css('[data-testid="hotel-card"]'),
    name:By.css('[data-testid="hotel-name"]'),rating:By.css('[data-testid="hotel-rating"]'),
    price:By.css('[data-testid="hotel-price"]'),...selectors
   };
  }
  async visible(locator){const e=await this.driver.wait(until.elementLocated(locator),10000);await this.driver.wait(until.elementIsVisible(e),10000);return e;}
+ async resetVersion(){
+  const signals=await this.driver.findElements(this.s.reset);
+  return signals.length?signals[0].getAttribute('data-reset-version'):null;
+ }
+ async wasReset(version){
+  if(version===null)return false;
+  const current=await this.resetVersion();
+  return current!==null&&current!==version;
+ }
  async search(city){
   if(typeof city!=='string'||!city.trim())throw new TypeError('Informe um destino não vazio como texto.');
   city=city.trim();
+  const resetVersion=await this.resetVersion();
   const previous=[...await this.driver.findElements(this.s.card),...await this.driver.findElements(this.s.empty)];
   const e=await this.visible(this.s.search);await e.clear();await e.sendKeys(city);
   await (await this.visible(this.s.submit)).click();
   // A previous result must be replaced before accepting the next terminal state.
   if(previous.length) await this.driver.wait(until.stalenessOf(previous[0]),10000,'Resultados anteriores não foram substituídos');
   return this.driver.wait(async()=>{
+   if(await this.wasReset(resetVersion))return 'cancelled';
    // Sorting can replace old cards while the next search is still pending.
    if((await this.driver.findElements(this.s.busy)).length)return false;
    for(const [state,locator] of [['results',this.s.card],['empty',this.s.empty]]){
@@ -36,8 +48,10 @@ export class HotelsPage {
  async sortByLowestPrice(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Menor preço');}
  async sortByRecommended(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Recomendados');}
  async firstHotel(){
+  const resetVersion=await this.resetVersion();
   return this.driver.wait(async()=>{
    try{
+    if(await this.wasReset(resetVersion)||(await this.driver.findElements(this.s.cleared)).length)throw new Error('Busca limpa antes da coleta de hotel.');
     if((await this.driver.findElements(this.s.busy)).length)return false;
     for(const empty of await this.driver.findElements(this.s.empty)){
      if(await empty.isDisplayed())throw new Error('Nenhum hotel disponível no resultado atual.');
@@ -45,7 +59,8 @@ export class HotelsPage {
     for(const card of await this.driver.findElements(this.s.card)){
      if(!await card.isDisplayed())continue;
      const hotel={name:await card.findElement(this.s.name).getText(),rating:await card.findElement(this.s.rating).getText(),price:await card.findElement(this.s.price).getText()};
-     // Uma busca iniciada durante a leitura também exige nova espera.
+     // Limpeza cancela a leitura; uma nova busca exige nova espera.
+     if(await this.wasReset(resetVersion))throw new Error('Busca limpa antes da coleta de hotel.');
      if((await this.driver.findElements(this.s.busy)).length)return false;
      return hotel;
     }

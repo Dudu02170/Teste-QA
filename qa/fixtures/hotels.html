@@ -2,7 +2,7 @@
 <h1>Busca de hotéis — fixture local</h1>
 <form id="search"><input id="input-auto-complete" required aria-label="Destino"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option></select></label>
-<div id="results"></div>
+<div id="results" data-reset-version="0"></div>
 <script>
 const hotels=[{city:'Manaus',name:'Hotel QA Centro',rating:8.2,price:250},{city:'Manaus',name:'Hotel QA Rio',rating:9.4,price:320}];
 let rows=[],searchVersion=0;
@@ -18,6 +18,9 @@ destination.addEventListener('input',()=>destination.setCustomValidity(''));
 document.querySelector('#search').addEventListener('reset',()=>{
  // Invalida somente as conclusões locais ainda pendentes.
  searchVersion++;
+ const resetVersion=document.querySelector('#results');
+ resetVersion.dataset.resetVersion=String(Number(resetVersion.dataset.resetVersion)+1);
+ resetVersion.dataset.searchState='cleared';
  rows=[];
  destination.setCustomValidity('');
  const results=document.querySelector('#results');
@@ -32,6 +35,7 @@ document.querySelector('#search').onsubmit=e=>{
  if(!city){destination.setCustomValidity('Informe um destino não vazio como texto.');destination.reportValidity();return;}
  destination.setCustomValidity('');
  const version=++searchVersion;
+ document.querySelector('#results').removeAttribute('data-search-state');
  const nextRows=hotels.filter(h=>h.city.toLowerCase()===city.toLowerCase());
  const results=document.querySelector('#results');
  results.setAttribute('aria-busy','true');

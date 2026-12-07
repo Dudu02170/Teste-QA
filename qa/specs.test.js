@@ -325,3 +325,53 @@ scenario('menor preco durante pesquisa pendente nao libera coleta ou estado vazi
  await assert.rejects(()=>page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
  assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await hotelNames(p),priceOrder);
 });
+
+for(const initial of ['Manaus','Cidade inexistente']){
+ scenario('limpar pela interface encerra pesquisa e coleta pendentes apos '+initial,async p=>{
+  await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);
+  await page.search(initial);await page.sortByRating();const source=await p.driver.executeScript('return hotels');
+  await holdNextSearch(p);const pending=page.search('Manaus'),observed=pending.then(state=>({state}),error=>({error:String(error)}));let reading;
+  try{
+   await p.driver.wait(()=>p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")==="true"&&typeof window.__qaCompleteSearch==="function"'),10000);
+   reading=page.firstHotel().then(hotel=>({hotel}),error=>({name:error.name,message:error.message}));
+   const probe=await Promise.race([Promise.all([observed,reading]),new Promise(resolve=>setTimeout(()=>resolve({pending:true}),600))]);
+   assert.deepEqual(probe,{pending:true});
+   const revision=await p.driver.executeScript('return Number(document.getElementById("results").dataset.resetVersion)');
+   await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Avaliação e sugestões');
+   assert.deepEqual(await observed,{state:'cancelled'});
+   assert.deepEqual(await reading,{name:'Error',message:'Busca limpa antes da coleta de hotel.'});
+   await assert.rejects(()=>page.firstHotel(),{name:'Error',message:'Busca limpa antes da coleta de hotel.'});
+   assert.equal(await p.driver.executeScript('return Number(document.getElementById("results").dataset.resetVersion)'),revision+1);
+   await p.driver.executeScript('window.__qaCompleteSearch()');await clearedSearch(p,'Avaliação e sugestões');
+   assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+  }finally{
+   await p.driver.executeScript('if(window.__qaCompleteSearch)window.__qaCompleteSearch();');await observed;if(reading)await reading;
+  }
+  assert.equal(await page.search('Manaus'),'results');
+  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+ });
+}
+scenario('limpeza da primeira pesquisa nao confunde operacao antiga com nova consulta pendente',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);
+ await holdOverlappingSearches(p);
+ const pending=page.search('Manaus'),observed=pending.then(state=>({state}),error=>({error:String(error)}));let reading;
+ try{
+  await p.driver.wait(()=>p.driver.executeScript('return window.__qaQueuedSearches.length===1&&document.getElementById("results").getAttribute("aria-busy")==="true"'),10000);
+  reading=page.firstHotel().then(hotel=>({hotel}),error=>({name:error.name,message:error.message}));
+  const probe=await Promise.race([Promise.all([observed,reading]),new Promise(resolve=>setTimeout(()=>resolve({pending:true}),600))]);assert.deepEqual(probe,{pending:true});
+  await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Recomendados');
+  await queueSearch(p,'Cidade inexistente',2);
+  assert.deepEqual(await observed,{state:'cancelled'});assert.deepEqual(await reading,{name:'Error',message:'Busca limpa antes da coleta de hotel.'});
+  assert.equal(await busyState(p),'true');
+  assert.equal(await p.driver.executeScript('return document.getElementById("results").hasAttribute("data-search-state")'),false);
+  await p.driver.executeScript('window.__qaQueuedSearches[0]()');assert.equal(await busyState(p),'true');assert.deepEqual(await hotelNames(p),[]);
+  assert.equal(await p.driver.executeScript('return document.getElementById("results").childElementCount'),0);
+  await p.driver.executeScript('window.__qaQueuedSearches[1]()');assert.equal(await busyState(p),'false');
+  await p.waitText('[data-testid="no-results"]','Nenhum hotel encontrado.');
+  await assert.rejects(()=>page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
+ }finally{
+  await p.driver.executeScript('window.setTimeout=window.__qaRaceTimeout;for(const done of window.__qaQueuedSearches)done();');await observed;if(reading)await reading;
+ }
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
+});
