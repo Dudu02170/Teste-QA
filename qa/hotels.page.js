@@ -2,6 +2,7 @@ import { By, until, Select } from 'selenium-webdriver';
 export class HotelsPage {
  constructor(driver,selectors={}) {
   this.driver=driver;
+  this.searchPending=false;
   this.s={
    search:By.id('input-auto-complete'),submit:By.css('[data-testid="search-button"]'),
    empty:By.css('[data-testid="no-results"]'),
@@ -24,25 +25,31 @@ export class HotelsPage {
  }
  async search(city){
   if(typeof city!=='string'||!city.trim())throw new TypeError('Informe um destino não vazio como texto.');
-  city=city.trim();
-  const resetVersion=await this.resetVersion();
-  const previous=[...await this.driver.findElements(this.s.card),...await this.driver.findElements(this.s.empty)];
-  const e=await this.visible(this.s.search);await e.clear();await e.sendKeys(city);
-  await (await this.visible(this.s.submit)).click();
-  // A previous result must be replaced before accepting the next terminal state.
-  if(previous.length) await this.driver.wait(until.stalenessOf(previous[0]),10000,'Resultados anteriores não foram substituídos');
-  return this.driver.wait(async()=>{
-   if(await this.wasReset(resetVersion))return 'cancelled';
-   // Sorting can replace old cards while the next search is still pending.
-   if((await this.driver.findElements(this.s.busy)).length)return false;
-   for(const [state,locator] of [['results',this.s.card],['empty',this.s.empty]]){
-    for(const element of await this.driver.findElements(locator)){
-     try{if(await element.isDisplayed())return state;}
-     catch(error){if(error.name!=='StaleElementReferenceError')throw error;}
+  if(this.searchPending)throw new Error('Já existe uma busca em andamento nesta página. Aguarde a conclusão.');
+  this.searchPending=true;
+  try{
+   city=city.trim();
+   const resetVersion=await this.resetVersion();
+   const previous=[...await this.driver.findElements(this.s.card),...await this.driver.findElements(this.s.empty)];
+   const e=await this.visible(this.s.search);await e.clear();await e.sendKeys(city);
+   await (await this.visible(this.s.submit)).click();
+   // A previous result must be replaced before accepting the next terminal state.
+   if(previous.length) await this.driver.wait(until.stalenessOf(previous[0]),10000,'Resultados anteriores não foram substituídos');
+   return await this.driver.wait(async()=>{
+    if(await this.wasReset(resetVersion))return 'cancelled';
+    // Sorting can replace old cards while the next search is still pending.
+    if((await this.driver.findElements(this.s.busy)).length)return false;
+    for(const [state,locator] of [['results',this.s.card],['empty',this.s.empty]]){
+     for(const element of await this.driver.findElements(locator)){
+      try{if(await element.isDisplayed())return state;}
+      catch(error){if(error.name!=='StaleElementReferenceError')throw error;}
+     }
     }
-   }
-   return false;
-  },10000,'Busca não apresentou hotéis nem estado vazio');
+    return false;
+   },10000,'Busca não apresentou hotéis nem estado vazio');
+  }finally{
+   this.searchPending=false;
+  }
  }
  async sortByRating(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Avaliação e sugestões');}
  async sortByLowestPrice(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Menor preço');}

@@ -375,3 +375,46 @@ scenario('limpeza da primeira pesquisa nao confunde operacao antiga com nova con
  assert.equal(await page.search('Manaus'),'results');
  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
 });
+
+scenario('segunda busca no mesmo Page Object e recusada antes de alterar destino resultados ou ordem',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);
+ await page.search('Manaus');await page.sortByRating();await holdNextSearch(p);
+ const pending=page.search('Cidade inexistente'),observed=pending.then(state=>({state}),error=>({error:String(error)}));
+ try{
+  await p.driver.wait(()=>p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")==="true"&&typeof window.__qaCompleteSearch==="function"'),10000);
+  const state=()=>p.driver.executeScript('return {city:document.getElementById("input-auto-complete").value,html:document.getElementById("results").innerHTML,busy:document.getElementById("results").getAttribute("aria-busy"),order:document.getElementById("sorting-selector").value,hotels}');
+  const before=await state();
+  await assert.rejects(()=>page.search('Manaus'),{name:'Error',message:'Já existe uma busca em andamento nesta página. Aguarde a conclusão.'});
+  await assert.rejects(()=>page.search('   '),{name:'TypeError',message:'Informe um destino não vazio como texto.'});
+  assert.deepEqual(await state(),before);assert.equal(before.city,'Cidade inexistente');
+  await p.driver.executeScript('window.__qaCompleteSearch()');assert.equal(await pending,'empty');assert.equal(await busyState(p),'false');
+  assert.deepEqual(await hotelNames(p),[]);
+ }finally{await p.driver.executeScript('if(window.__qaCompleteSearch)window.__qaCompleteSearch();');await observed;}
+ assert.equal(await page.search('Manaus'),'results');assert.deepEqual(await hotelNames(p),rated);
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+});
+scenario('limpeza libera o mesmo Page Object para nova busca sem callback antigo interferir',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);await holdNextSearch(p);
+ const pending=page.search('Manaus'),observed=pending.then(state=>({state}),error=>({error:String(error)}));
+ try{
+  await p.driver.wait(()=>p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")==="true"&&typeof window.__qaCompleteSearch==="function"'),10000);
+  await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Recomendados');
+  assert.deepEqual(await observed,{state:'cancelled'});
+  // Libera o callback obsoleto e restaura o timer antes da nova consulta local.
+  await p.driver.executeScript('window.__qaCompleteSearch()');await clearedSearch(p,'Recomendados');
+ }finally{await p.driver.executeScript('if(window.__qaCompleteSearch)window.__qaCompleteSearch();');await observed;}
+ assert.equal(await page.search('Cidade inexistente'),'empty');
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
+});
+scenario('erro real de seletor propaga e libera busca para recuperacao no mesmo Page Object',async p=>{
+ await p.open('/qa/fixtures/hotels.html');
+ const page=new HotelsPage(p.driver,{submit:By.css('[')});
+ await assert.rejects(()=>page.search('Manaus'),error=>error.name==='InvalidSelectorError');
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'Manaus');
+ assert.equal(await p.driver.executeScript('return document.getElementById("results").childElementCount'),0);
+ page.s.submit=By.css('[data-testid="search-button"]');
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
+ assert.equal(await page.search('Cidade inexistente'),'empty');
+});
