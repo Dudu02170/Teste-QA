@@ -2,7 +2,7 @@
 <h1>Busca de hotéis — fixture local</h1>
 <form id="search"><input id="input-auto-complete" required aria-label="Destino"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option></select></label>
-<div id="results" data-reset-version="0"></div>
+<div id="results" data-reset-version="0" data-search-version="0"></div>
 <script>
 const hotels=[{city:'Manaus',name:'Hotel QA Centro',rating:8.2,price:250},{city:'Manaus',name:'Hotel QA Rio',rating:9.4,price:320}];
 let rows=[],searchVersion=0;
@@ -21,6 +21,7 @@ document.querySelector('#search').addEventListener('reset',()=>{
  const resetVersion=document.querySelector('#results');
  resetVersion.dataset.resetVersion=String(Number(resetVersion.dataset.resetVersion)+1);
  resetVersion.dataset.searchState='cleared';
+ resetVersion.dataset.searchVersion=String(searchVersion);
  rows=[];
  destination.setCustomValidity('');
  const results=document.querySelector('#results');
@@ -38,6 +39,7 @@ document.querySelector('#search').onsubmit=e=>{
  document.querySelector('#results').removeAttribute('data-search-state');
  const nextRows=hotels.filter(h=>h.city.toLowerCase()===city.toLowerCase());
  const results=document.querySelector('#results');
+ results.dataset.searchVersion=String(version);
  results.setAttribute('aria-busy','true');
  // Só a busca mais recente pode publicar resultados e encerrar o carregamento.
  const complete=()=>{if(version!==searchVersion)return;rows=nextRows;render();results.setAttribute('aria-busy','false');};
