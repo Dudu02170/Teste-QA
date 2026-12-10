@@ -474,3 +474,43 @@ for(const next of ['Cidade inexistente','São Paulo']){
   assert.deepEqual(await normal.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
  });
 }
+
+async function accentedDestinationFixture(p){
+ await p.open('/qa/fixtures/hotels.html?delay=250');
+ await p.driver.executeScript(`hotels.push(
+  {city:'São Paulo',name:'Hotel QA Paulista',rating:8.8,price:180},
+  {city:'São Paulo',name:'Hotel QA Mercado',rating:9.1,price:210}
+ )`);
+ return p.driver.executeScript('return hotels');
+}
+scenario('destino aceita acentos compostos decompostos e ausencia de acento sem mudar dados ou ordenacao',async p=>{
+ const source=await accentedDestinationFixture(p),page=new HotelsPage(p.driver);
+ await page.sortByRating();
+ for(const query of ['sao paulo','SÃO PAULO','Sa\u0303o Paulo','  sao paulo  ']){
+  assert.equal(await page.search(query),'results');assert.equal(await busyState(p),'false');
+  assert.deepEqual(await hotelNames(p),['Hotel QA Mercado','Hotel QA Paulista']);
+  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Mercado',rating:'9.1',price:'R$ 210,00'});
+  assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),query.trim());
+  assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),'Avaliação e sugestões');
+  assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+ }
+ await page.sortByLowestPrice();
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Paulista',rating:'8.8',price:'R$ 180,00'});
+});
+scenario('normalizacao do destino preserva correspondencia exata vazio limpeza e recuperacao',async p=>{
+ const source=await accentedDestinationFixture(p),page=new HotelsPage(p.driver);
+ await page.sortByLowestPrice();assert.equal(await page.search('sao paulo'),'results');
+ for(const query of ['sao','sao  paulo','São-Paulo','Cidade inexistente']){
+  assert.equal(await page.search(query),'empty');assert.deepEqual(await hotelNames(p),[]);
+  await assert.rejects(()=>page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
+  assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),'Menor preço');
+ }
+ assert.equal(await page.search('SÃO PAULO'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Paulista',rating:'8.8',price:'R$ 180,00'});
+ await p.click('[data-testid="clear-search"]');
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'');assert.deepEqual(await hotelNames(p),[]);
+ assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),'Menor preço');
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
+ assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+});

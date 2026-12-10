@@ -6,7 +6,7 @@ cd qa
 npm install
 npm test
 ```
-Requer Node.js 22+ e Chrome. Trinta cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
+Requer Node.js 22+ e Chrome. Trinta e dois cenários executam em uma fixture HTML local controlada: busca de Manaus com nome/nota/preço, ordenação, ausência de resultado, buscas consecutivas e substituição assíncrona de resultados.
 A URL qa/fixtures/hotels.html?delay=250 mantém os cartões anteriores por 250 ms antes de substituir o resultado e sinaliza aria-busy durante a busca. O teste usa as esperas do Page Object, sem sleep fixo no cenário, e verifica conclusão, estado vazio e recuperação. O atraso é da fixture; não simula nem mede uma integração de rede real.
 **A fixture valida a nova infraestrutura de automação. Ela não comprova o funcionamento do Trivago nem executa o main.py.**
 Para adaptar ao site real, forneça os seletores verificados à classe HotelsPage. Os atributos data-testid da fixture não são alegados como existentes no Trivago. Não há integração real agendada.
@@ -99,3 +99,10 @@ A fixture publica data-search-version no contêiner, incrementado a cada submit 
 Aceitação: dois Selenium novos, 30 previstos com os 28 anteriores intactos. Após getText real do preço, um wrapper do driver submete pelo formulário uma busca real da fixture, concluída antes de devolver esse texto à coleta. Casos hotéis→vazio e hotéis→outro destino verificam descarte do antigo, revisão incrementada, consulta/ordem/catálogo íntegros e recuperação. Hotel de São Paulo é fictício, acrescentado somente nesses cenários. Suporte, sandbox, dependências, main.py e asserções anteriores intactos. Conferir execução/logs no Actions/PR #1.
 
 Limites: exercício/fixture local, sem Trivago, backend Java, rede, reserva ou serviços/dados reais. O wrapper controla o momento da submissão em torno de leituras WebDriver reais; não simula integração externa. Comparação detecta mudanças observadas durante a leitura, sem oferecer snapshot atômico ou coordenar sessões/instâncias/formulário nativo. Validação de seletores/protocolo no site externo e outros navegadores seguem pendentes. Branch qa/test-automation, PR #1 em rascunho, fora da main, sem merge/force-push. Executar cd qa && npm install && npm test.
+
+## QA-TQA-010 — Busca por destino sem acento não encontrava a cidade cadastrada
+Reconfirmado em fe47b25: a fixture compara somente toLowerCase e considera São Paulo diferente de sao paulo ou da mesma grafia com acento decomposto. A correção normaliza ambos os lados para NFD, remove marcas U+0300–U+036F, trim e caixa. Mantém igualdade exata depois disso, sem busca por prefixo, remoção de pontuação ou compactação de espaços internos. Não modifica consulta digitada, cidade/nome armazenados ou rótulos apresentados.
+
+Aceitação: dois Selenium novos, 32 previstos com os 30 anteriores intactos. Catálogo acentuado fictício acrescentado somente nos cenários novos: consultas composta/decomposta/sem acento/caixa/espaços externos, nota/preço/ordem preservados, seleção entre buscas, vazio para prefixo/pontuação/espaço interno, limpeza e recuperação para Manaus. Exercitam busca atrasada de 250 ms e firstHotel atuais, conferindo catálogo intacto. Só a função de comparação da fixture muda; Page Object, versão/reset/busy, timers, suporte, adaptadores, dependências e main.py permanecem intactos. Conferir execução/logs no Actions/PR #1.
+
+Limites: melhoria da fixture do exercício local, sem Trivago real, backend Java, serviço externo, reserva ou dado real. Não é busca fonética, geográfica ou fuzzy; U+0300–U+036F é a faixa explícita suportada. Branch qa/test-automation/PR #1 em rascunho, fora da main, sem merge/force-push. Executar cd qa && npm install && npm test.
