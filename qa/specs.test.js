@@ -514,3 +514,50 @@ scenario('normalizacao do destino preserva correspondencia exata vazio limpeza e
  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
  assert.deepEqual(await p.driver.executeScript('return hotels'),source);
 });
+
+
+scenario('nomes do catalogo ficam literais em todas as ordenacoes sem criar marcacao fornecida',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');
+ const names=['Hotel QA <b>Literal</b> &amp; "Suite"','Hotel QA <em>Rio</em> &lt;Quarto&gt;'];
+ await p.driver.executeScript(`hotels.push(
+  {city:'Cidade Literal QA',name:arguments[0][0],rating:8.8,price:280},
+  {city:'Cidade Literal QA',name:arguments[0][1],rating:9.5,price:180}
+ )`,names);
+ const source=await p.driver.executeScript('return hotels'),page=new HotelsPage(p.driver);
+ const verify=async(order,first)=>{
+  assert.deepEqual(await hotelNames(p),order);
+  assert.deepEqual(await page.firstHotel(),first);
+  assert.equal(await p.driver.executeScript('return document.querySelectorAll("#results b,#results em").length'),0);
+  assert.deepEqual(await p.driver.executeScript('return Array.from(document.querySelectorAll("[data-testid=hotel-name]"),e=>e.childElementCount)'),[0,0]);
+  assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+ };
+ assert.equal(await page.search('Cidade Literal QA'),'results');
+ const first={name:names[0],rating:'8.8',price:'R$ 280,00'},second={name:names[1],rating:'9.5',price:'R$ 180,00'};
+ await verify(names,first);
+ await page.sortByRating();await verify([names[1],names[0]],second);
+ await page.sortByLowestPrice();await verify([names[1],names[0]],second);
+ await page.sortByRecommended();await verify(names,first);
+ assert.equal(await page.search('Cidade inexistente'),'empty');
+ assert.equal(await page.search('Cidade Literal QA'),'results');await verify(names,first);
+});
+
+scenario('nome com seletor de vazio nao cria falso estado e permite coleta limpeza e recuperacao',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');
+ const name='Hotel QA </h2><p data-testid="no-results">Falso vazio</p><h2>';
+ await p.driver.executeScript("hotels.push({city:'Destino Texto QA',name:arguments[0],rating:9.2,price:190})",name);
+ const source=await p.driver.executeScript('return hotels'),page=new HotelsPage(p.driver);
+ assert.equal(await page.search('Destino Texto QA'),'results');
+ assert.deepEqual(await page.firstHotel(),{name,rating:'9.2',price:'R$ 190,00'});
+ assert.equal(await p.driver.executeScript('return document.querySelectorAll("[data-testid=no-results]").length'),0);
+ assert.equal(await p.driver.executeScript('return document.querySelector("[data-testid=hotel-name]").textContent'),name);
+ assert.equal(await p.driver.executeScript('return document.querySelector("[data-testid=hotel-name]").childElementCount'),0);
+ await page.sortByRating();assert.deepEqual(await page.firstHotel(),{name,rating:'9.2',price:'R$ 190,00'});
+ await p.click('[data-testid="clear-search"]');await clearedSearch(p,'Avaliação e sugestões');
+ assert.equal(await page.search('Cidade inexistente'),'empty');
+ await assert.rejects(()=>page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
+ assert.equal(await page.search('Destino Texto QA'),'results');
+ assert.deepEqual(await page.firstHotel(),{name,rating:'9.2',price:'R$ 190,00'});
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+ assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+});

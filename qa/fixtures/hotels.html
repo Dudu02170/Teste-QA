@@ -11,7 +11,22 @@ function render(){
  const visibleRows=[...rows];
  if(document.querySelector('select').selectedIndex===1)visibleRows.sort((a,b)=>b.rating-a.rating);
  if(document.querySelector('select').selectedIndex===2)visibleRows.sort((a,b)=>a.price-b.price);
- document.querySelector('#results').innerHTML=visibleRows.length?visibleRows.map(h=>'<article data-testid="hotel-card"><h2 data-testid="hotel-name">'+h.name+'</h2><span data-testid="hotel-rating">'+h.rating+'</span><span data-testid="hotel-price">R$ '+h.price.toFixed(2).replace('.',',')+'</span></article>').join(''):'<p data-testid="no-results" role="status">Nenhum hotel encontrado.</p>';}
+ const nodes=visibleRows.map(h=>{
+  const card=document.createElement('article');card.dataset.testid='hotel-card';
+  for(const [tag,testid,text] of [
+   ['h2','hotel-name',h.name],['span','hotel-rating',h.rating],
+   ['span','hotel-price','R$ '+h.price.toFixed(2).replace('.',',')]
+  ]){
+   const field=document.createElement(tag);field.dataset.testid=testid;field.textContent=text;card.append(field);
+  }
+  return card;
+ });
+ if(!nodes.length){
+  const empty=document.createElement('p');empty.dataset.testid='no-results';
+  empty.setAttribute('role','status');empty.textContent='Nenhum hotel encontrado.';nodes.push(empty);
+ }
+ document.querySelector('#results').replaceChildren(...nodes);
+}
 function normalizarDestino(value){
  return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 }
