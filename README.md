@@ -65,3 +65,5 @@ O Page Object JavaScript recusa uma segunda chamada de `search` enquanto a prime
 Na fixture local, destinos podem ser pesquisados com ou sem acentos, incluindo acentos decompostos e diferenças de caixa. A consulta continua exata após normalização; não remove pontuação nem espaços internos. Cidades e nomes exibidos permanecem originais. Não representa mudança ou validação da busca no Trivago real.
 
 Na fixture local, nomes de hotéis com tags, aspas e entidades aparecem como texto literal. A renderização não cria elementos ou seletores a partir do nome, preservando ordenação e coleta de nome/nota/preço. Regressão e limites em `qa/README.md`; sem validação do Trivago real.
+
+Na fixture local, ordenar antes de concluir uma pesquisa ou depois de limpar mantém a região de resultados vazia. O aviso Nenhum hotel encontrado aparece somente para uma consulta concluída sem hotéis; ordenar não inicia nem conclui uma pesquisa. Regressões e limites em qa/README.md.
