@@ -67,3 +67,5 @@ Na fixture local, destinos podem ser pesquisados com ou sem acentos, incluindo a
 Na fixture local, nomes de hotéis com tags, aspas e entidades aparecem como texto literal. A renderização não cria elementos ou seletores a partir do nome, preservando ordenação e coleta de nome/nota/preço. Regressão e limites em `qa/README.md`; sem validação do Trivago real.
 
 Na fixture local, ordenar antes de concluir uma pesquisa ou depois de limpar mantém a região de resultados vazia. O aviso Nenhum hotel encontrado aparece somente para uma consulta concluída sem hotéis; ordenar não inicia nem conclui uma pesquisa. Regressões e limites em qa/README.md.
+
+A fixture local informa carregamento e quantidade de hotéis em uma região de status acessível, sempre associada ao destino da consulta enviada. Limpar restaura a orientação inicial; conclusões obsoletas não alteram o status. Editar o campo sem pesquisar não troca o destino do resultado concluído. Não representa busca ou acessibilidade validada no Trivago real.
