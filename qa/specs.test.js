@@ -706,3 +706,28 @@ scenario('status ignora conclusoes obsoletas e limpeza impede callback atrasado 
  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
  assert.deepEqual(await p.driver.executeScript('return hotels'),source);
 });
+
+for(const transition of [
+ {from:'sortByRecommended',to:'sortByRating',label:'Avaliação e sugestões',hotel:{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'},names:['Hotel QA Rio','Hotel QA Centro','Hotel QA Bairro']},
+ {from:'sortByRating',to:'sortByLowestPrice',label:'Menor preço',hotel:{name:'Hotel QA Bairro',rating:'7.5',price:'R$ 199,90'},names:['Hotel QA Bairro','Hotel QA Centro','Hotel QA Rio']},
+ {from:'sortByLowestPrice',to:'sortByRecommended',label:'Recomendados',hotel:{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'},names:['Hotel QA Centro','Hotel QA Rio','Hotel QA Bairro']}
+])scenario('coleta descarta primeiro hotel obsoleto quando ordenacao muda durante leitura para '+transition.label,async p=>{
+ await p.open('/qa/fixtures/hotels.html');await addPriceHotel(p);const normal=new HotelsPage(p.driver);
+ assert.equal(await normal.search('Manaus'),'results');await normal[transition.from]();
+ const source=await p.driver.executeScript('return hotels'),status=await searchStatus13(p);
+ const revisions=await p.driver.executeScript('const r=document.getElementById("results");return {search:r.dataset.searchVersion,reset:r.dataset.resetVersion,render:Number(r.dataset.renderVersion)}');
+ const hooked=pageWithQueryAfterPrice(p,async()=>{
+  // Textos foram lidos pelo WebDriver real. A seleção nativa redesenha a lista antes do retorno do preço.
+  await normal[transition.to]();assert.equal(await busyState(p),'false');
+ });
+ assert.deepEqual(await hooked.page.firstHotel(),transition.hotel);assert.equal(hooked.changed(),true);
+ assert.deepEqual(await hotelNames(p),transition.names);
+ assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),transition.label);
+ assert.deepEqual(await p.driver.executeScript('const r=document.getElementById("results");return {search:r.dataset.searchVersion,reset:r.dataset.resetVersion,render:Number(r.dataset.renderVersion)}'),{...revisions,render:revisions.render+1});
+ assert.equal(await searchStatus13(p),status);assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'Manaus');
+ assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+ await p.click('[data-testid="clear-search"]');
+ await assert.rejects(()=>hooked.page.firstHotel(),{name:'Error',message:'Busca limpa antes da coleta de hotel.'});
+ assert.equal(await normal.search('Manaus'),'results');assert.deepEqual(await normal.firstHotel(),transition.hotel);
+ assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+});

@@ -8,7 +8,7 @@ export class HotelsPage {
    empty:By.css('[data-testid="no-results"]'),
    busy:By.css('#results[aria-busy="true"]'),
    reset:By.css('#results[data-reset-version]'),cleared:By.css('#results[data-search-state="cleared"]'),
-   revision:By.css('#results[data-search-version]'),
+   revision:By.css('#results[data-search-version]'),renderRevision:By.css('#results[data-render-version]'),
    sort:By.id('sorting-selector'),card:By.css('[data-testid="hotel-card"]'),
    name:By.css('[data-testid="hotel-name"]'),rating:By.css('[data-testid="hotel-rating"]'),
    price:By.css('[data-testid="hotel-price"]'),...selectors
@@ -22,6 +22,10 @@ export class HotelsPage {
  async resultVersion(){
   const signals=await this.driver.findElements(this.s.revision);
   return signals.length?signals[0].getAttribute('data-search-version'):null;
+ }
+ async renderVersion(){
+  const signals=await this.driver.findElements(this.s.renderRevision);
+  return signals.length?signals[0].getAttribute('data-render-version'):null;
  }
  async wasReset(version){
   if(version===null)return false;
@@ -65,7 +69,7 @@ export class HotelsPage {
    try{
     if(await this.wasReset(resetVersion)||(await this.driver.findElements(this.s.cleared)).length)throw new Error('Busca limpa antes da coleta de hotel.');
     if((await this.driver.findElements(this.s.busy)).length)return false;
-    const resultVersion=await this.resultVersion();
+    const resultVersion=await this.resultVersion(),renderVersion=await this.renderVersion();
     for(const empty of await this.driver.findElements(this.s.empty)){
      if(await empty.isDisplayed())throw new Error('Nenhum hotel disponível no resultado atual.');
     }
@@ -77,6 +81,8 @@ export class HotelsPage {
      if((await this.driver.findElements(this.s.busy)).length)return false;
      // Uma nova busca pode concluir durante getText, deixando busy falso novamente.
      if(await this.resultVersion()!==resultVersion)return false;
+     // Ordenar também substitui a projeção, mesmo sem uma nova busca.
+     if(await this.renderVersion()!==renderVersion)return false;
      return hotel;
     }
    }catch(error){if(error.name!=='StaleElementReferenceError')throw error;}

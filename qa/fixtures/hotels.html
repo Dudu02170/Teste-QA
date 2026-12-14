@@ -3,12 +3,13 @@
 <form id="search"><input id="input-auto-complete" required aria-label="Destino"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option></select></label>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
-<div id="results" data-reset-version="0" data-search-version="0"></div>
+<div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
 <script>
 const hotels=[{city:'Manaus',name:'Hotel QA Centro',rating:8.2,price:250},{city:'Manaus',name:'Hotel QA Rio',rating:9.4,price:320}];
-let rows=[],searchVersion=0,hasCompletedSearch=false;
+let rows=[],searchVersion=0,renderVersion=0,hasCompletedSearch=false;
 const searchDelay=Math.min(1000,Math.max(0,Number(new URLSearchParams(location.search).get('delay'))||0));
 function render(){
+ document.querySelector('#results').dataset.renderVersion=String(++renderVersion);
  // Ordenar sem consulta concluída mantém o estado inicial/limpo, sem falso vazio.
  if(!hasCompletedSearch){document.querySelector('#results').replaceChildren();return;}
  const visibleRows=[...rows];
