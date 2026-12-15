@@ -48,9 +48,16 @@ export class HotelsPage {
     if(await this.wasReset(resetVersion))return 'cancelled';
     // Sorting can replace old cards while the next search is still pending.
     if((await this.driver.findElements(this.s.busy)).length)return false;
+    const resultVersion=await this.resultVersion();
     for(const [state,locator] of [['results',this.s.card],['empty',this.s.empty]]){
      for(const element of await this.driver.findElements(locator)){
-      try{if(await element.isDisplayed())return state;}
+      try{if(await element.isDisplayed()){
+       // O estado pode ter sido limpo ou substituído durante isDisplayed.
+       if(await this.wasReset(resetVersion))return 'cancelled';
+       if((await this.driver.findElements(this.s.busy)).length)return false;
+       if(await this.resultVersion()!==resultVersion)return false;
+       return state;
+      }}
       catch(error){if(error.name!=='StaleElementReferenceError')throw error;}
      }
     }

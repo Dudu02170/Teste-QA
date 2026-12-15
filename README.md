@@ -71,3 +71,6 @@ Na fixture local, ordenar antes de concluir uma pesquisa ou depois de limpar man
 A fixture local informa carregamento e quantidade de hotéis em uma região de status acessível, sempre associada ao destino da consulta enviada. Limpar restaura a orientação inicial; conclusões obsoletas não alteram o status. Editar o campo sem pesquisar não troca o destino do resultado concluído. Não representa busca ou acessibilidade validada no Trivago real.
 
 Na fixture local, a coleta também observa a revisão de renderização: se a ordenação mudar durante a leitura, descarta o primeiro hotel anterior e lê o resultado atual. Isso complementa a proteção contra nova busca; não garante snapshot atômico nem valida o Trivago real. O seletor é configurável e, sem o atributo, mantém compatibilidade com o comportamento anterior.
+
+
+O Page Object local também reconfirma limpeza, carregamento e revisão depois de ler a visibilidade do resultado. Se a busca for limpa nessa leitura, search retorna cancelled; se outra consulta concluir, descarta o estado antigo e espera o resultado atual. Não é um snapshot atômico nem validação do Trivago real.
