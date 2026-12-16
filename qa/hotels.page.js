@@ -78,7 +78,14 @@ export class HotelsPage {
     if((await this.driver.findElements(this.s.busy)).length)return false;
     const resultVersion=await this.resultVersion(),renderVersion=await this.renderVersion();
     for(const empty of await this.driver.findElements(this.s.empty)){
-     if(await empty.isDisplayed())throw new Error('Nenhum hotel disponível no resultado atual.');
+     if(await empty.isDisplayed()){
+      // A leitura de visibilidade também pode atravessar limpeza, busca ou ordenação.
+      if(await this.wasReset(resetVersion)||(await this.driver.findElements(this.s.cleared)).length)throw new Error('Busca limpa antes da coleta de hotel.');
+      if((await this.driver.findElements(this.s.busy)).length)return false;
+      if(await this.resultVersion()!==resultVersion)return false;
+      if(await this.renderVersion()!==renderVersion)return false;
+      throw new Error('Nenhum hotel disponível no resultado atual.');
+     }
     }
     for(const card of await this.driver.findElements(this.s.card)){
      if(!await card.isDisplayed())continue;

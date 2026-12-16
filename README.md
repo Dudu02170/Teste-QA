@@ -74,3 +74,6 @@ Na fixture local, a coleta também observa a revisão de renderização: se a or
 
 
 O Page Object local também reconfirma limpeza, carregamento e revisão depois de ler a visibilidade do resultado. Se a busca for limpa nessa leitura, search retorna cancelled; se outra consulta concluir, descarta o estado antigo e espera o resultado atual. Não é um snapshot atômico nem validação do Trivago real.
+
+
+A coleta local do primeiro hotel reconfirma o estado também ao ler um aviso vazio: uma nova busca pede nova espera, e Limpar busca conserva o erro específico de limpeza. O aviso antigo não encerra a coleta de uma consulta já substituída. Esta proteção pertence ao Page Object da fixture, sem validação de Trivago real.

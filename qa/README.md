@@ -153,3 +153,13 @@ Correção no Page Object: captura a revisão antes de consultar o estado termin
 Aceitação: quatro Selenium novos, 47 previstos, preservando literalmente os 43 anteriores. Wrapper só retém a resposta do isDisplayed real; limpeza/cliques e nova busca usam WebDriver/UI reais. Cobrem results/empty→limpo e troca results↔empty concluída, status/destino/ordem/revisões/foco/catálogo, liberação da busca e recuperação com hotel completo. Sem mudar suporte, sandbox, fixture/timers/catálogo, dependências ou main.py. Sintaxe aprovada e quatro casos isolados do método real passaram após a guarda; não constituem navegador. Conferir Actions/logs no PR #1.
 
 Limites: fixture local/dados fictícios em Chrome, sem Trivago real, Java/backend compatível, requests/reservas ou serviços externos. O método acompanha o resultado atual observado, sem coordenação entre consumidores ou garantia atômica; outros navegadores/seletores externos pendentes. Branch qa/test-automation, PR #1 em rascunho, base main e ainda fora da main, sem merge/force-push. Executar cd qa && npm install && npm test.
+
+
+## QA-TQA-015 — firstHotel aceitava aviso vazio obsoleto durante isDisplayed (16/12/2026)
+Reconfirmado no método real com driver mínimo: aviso vazio lido antes de uma nova busca concluída/pendente ou limpeza gerava Nenhum hotel disponível no resultado atual. sem reconferir o estado depois da visibilidade. A reprodução não usa Trivago ou navegador.
+
+Correção: antes de aceitar vazio, reconfirma reset/estado limpo, busy e revisões de busca/renderização. Limpeza conserva erro específico; busca/revisão alterada pede nova espera; vazio estável conserva o erro anterior. Seletores configuráveis e compatibilidade sem atributos de revisão permanecem. Sem mudança da fixture, timers/catálogo, suporte, dependências ou main.py.
+
+Aceitação: três Selenium novos, 50 previstos, mantendo literalmente os 47 anteriores. Wrapper existente retém só a resposta de isDisplayed real; cliques/busca/limpeza/ordenação reais verificam vazio→resultado concluído, vazio→limpo e vazio→busca pendente, com recuperação/vazio legítimo, hotel completo, status/revisões/catálogo preservados. Três sondagens do método real aprovadas depois de corrigir a implementação de findElement no driver mínimo local; sintaxe aprovada. Conferir execução integral e logs no Actions/PR #1.
+
+Limites: fixture local/dados fictícios em Chrome, sem Trivago real, backend Java compatível, requests/reservas, dados reais ou serviços externos. Não oferece snapshot atômico ou coordenação entre consumidores; outros navegadores/seletores externos continuam pendentes. Branch qa/test-automation, PR #1 draft com base main, ainda fora da main; sem merge/force-push.

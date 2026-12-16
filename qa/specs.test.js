@@ -795,3 +795,57 @@ for(const transition of [
  assert.deepEqual(await hooked.page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
  assert.deepEqual(await p.driver.executeScript('return hotels'),source);
 });
+
+
+scenario('firstHotel descarta vazio antigo se nova busca conclui durante isDisplayed do aviso',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const normal=new HotelsPage(p.driver);await normal.sortByRating();
+ assert.equal(await normal.search('Cidade inexistente'),'empty');const source=await p.driver.executeScript('return hotels');
+ const before=await queryState12(p);
+ const hooked=pageWithTerminalChange14(p,async()=>{assert.equal(await normal.search('Manaus'),'results');});
+ assert.deepEqual(await hooked.page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+ assert.equal(hooked.changed(),true);assert.equal(await busyState(p),'false');
+ assert.deepEqual(await hotelNames(p),['Hotel QA Rio','Hotel QA Centro']);
+ assert.equal(await searchStatus13(p),'2 hotéis encontrados em Manaus.');
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'Manaus');
+ const after=await queryState12(p);assert.equal(Number(after.version),Number(before.version)+1);assert.equal(after.reset,before.reset);
+ assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+ assert.equal(await normal.search('Cidade inexistente'),'empty');
+ await assert.rejects(()=>hooked.page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
+});
+scenario('firstHotel informa limpeza se reset ocorre durante isDisplayed de um aviso vazio antigo',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const normal=new HotelsPage(p.driver);await normal.sortByLowestPrice();
+ assert.equal(await normal.search('Cidade inexistente'),'empty');const source=await p.driver.executeScript('return hotels');
+ const hooked=pageWithTerminalChange14(p,async()=>{await p.click('[data-testid="clear-search"]');});
+ await assert.rejects(()=>hooked.page.firstHotel(),{name:'Error',message:'Busca limpa antes da coleta de hotel.'});
+ assert.equal(hooked.changed(),true);
+ assert.equal(await busyState(p),'false');assert.deepEqual(await hotelNames(p),[]);
+ assert.equal(await p.driver.executeScript('return document.querySelectorAll("[data-testid=no-results]").length'),0);
+ assert.equal(await searchStatus13(p),'Informe um destino para pesquisar.');
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'input-auto-complete');
+ assert.equal(await (await p.element('#sorting-selector')).getAttribute('value'),'Menor preço');
+ assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+ assert.equal(await normal.search('Manaus'),'results');
+ assert.deepEqual(await hooked.page.firstHotel(),{name:'Hotel QA Centro',rating:'8.2',price:'R$ 250,00'});
+});
+scenario('firstHotel espera nova busca pendente em vez de falhar por aviso vazio lido antes da submissao',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');const normal=new HotelsPage(p.driver);
+ assert.equal(await normal.search('Cidade inexistente'),'empty');const source=await p.driver.executeScript('return hotels');
+ await holdNextSearch(p);
+ const hooked=pageWithTerminalChange14(p,async()=>{
+  await p.fill('#input-auto-complete','Manaus');await p.click('[data-testid="search-button"]');
+  await p.driver.wait(()=>p.driver.executeScript('return typeof window.__qaCompleteSearch==="function"'),10000);
+ });
+ const reading=hooked.page.firstHotel(),observed=reading.then(hotel=>({hotel}),error=>({error:String(error)}));
+ try{
+  await p.driver.wait(()=>p.driver.executeScript('return typeof window.__qaCompleteSearch==="function"&&document.getElementById("results").getAttribute("aria-busy")==="true"'),10000);
+  // Observação negativa controlada; a conclusão só pode acontecer ao liberar o callback.
+  assert.deepEqual(await Promise.race([observed,new Promise(resolve=>setTimeout(()=>resolve({pending:true}),600))]),{pending:true});
+  assert.equal(hooked.changed(),true);await normal.sortByRating();
+  assert.equal(await searchStatus13(p),'Buscando hotéis em Manaus...');assert.equal(await busyState(p),'true');
+  await p.driver.executeScript('window.__qaCompleteSearch()');
+  assert.deepEqual(await reading,{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+ }finally{await p.driver.executeScript('if(window.__qaCompleteSearch)window.__qaCompleteSearch()');await observed;}
+ assert.deepEqual(await p.driver.executeScript('return hotels'),source);
+ assert.equal(await normal.search('Cidade inexistente'),'empty');
+ await assert.rejects(()=>hooked.page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
+});
