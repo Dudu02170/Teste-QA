@@ -849,3 +849,37 @@ scenario('firstHotel espera nova busca pendente em vez de falhar por aviso vazio
  assert.equal(await normal.search('Cidade inexistente'),'empty');
  await assert.rejects(()=>hooked.page.firstHotel(),{name:'Error',message:'Nenhum hotel disponível no resultado atual.'});
 });
+
+
+scenario('coleta espera submissao pendente na mesma pagina antes de aceitar hotel',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const page=new HotelsPage(p.driver);
+ await p.driver.executeScript("hotels.push({city:'São Paulo',name:'Hotel QA Paulista',rating:8.8,price:180})");
+ const source=await p.driver.executeScript('return hotels');
+ assert.equal(await page.search('Manaus'),'results');
+ const before=await queryState12(p),visible=page.visible.bind(page);
+ let atSubmit=false,release;
+ const gate=new Promise(resolve=>{release=resolve;});
+ page.visible=async locator=>{
+  if(locator===page.s.submit){atSubmit=true;await gate;}
+  return visible(locator);
+ };
+ const search=page.search('São Paulo');
+ const searchOutcome=search.then(state=>({state}),error=>({error:String(error)}));
+ let outcome;
+ try{
+  await p.driver.wait(()=>atSubmit,10000,'Busca não chegou à preparação do botão');
+  assert.equal(await busyState(p),'false');
+  assert.deepEqual(await hotelNames(p),['Hotel QA Centro','Hotel QA Rio']);
+  const reading=page.firstHotel();
+  outcome=reading.then(hotel=>({hotel}),error=>({error:String(error)}));
+  assert.deepEqual(await Promise.race([outcome,new Promise(resolve=>setTimeout(()=>resolve({pending:true}),600))]),{pending:true});
+  release();
+  assert.equal(await search,'results');
+  assert.deepEqual(await reading,{name:'Hotel QA Paulista',rating:'8.8',price:'R$ 180,00'});
+  const after=await queryState12(p);
+  assert.equal(Number(after.version),Number(before.version)+1);
+  assert.deepEqual(after.catalog,source);
+ }finally{
+  release();await searchOutcome;if(outcome)await outcome;
+ }
+});

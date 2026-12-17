@@ -73,6 +73,7 @@ export class HotelsPage {
  async firstHotel(){
   const resetVersion=await this.resetVersion();
   return this.driver.wait(async()=>{
+   if(this.searchPending)return false;
    try{
     if(await this.wasReset(resetVersion)||(await this.driver.findElements(this.s.cleared)).length)throw new Error('Busca limpa antes da coleta de hotel.');
     if((await this.driver.findElements(this.s.busy)).length)return false;
@@ -84,6 +85,7 @@ export class HotelsPage {
       if((await this.driver.findElements(this.s.busy)).length)return false;
       if(await this.resultVersion()!==resultVersion)return false;
       if(await this.renderVersion()!==renderVersion)return false;
+      if(this.searchPending)return false;
       throw new Error('Nenhum hotel disponível no resultado atual.');
      }
     }
@@ -97,6 +99,7 @@ export class HotelsPage {
      if(await this.resultVersion()!==resultVersion)return false;
      // Ordenar também substitui a projeção, mesmo sem uma nova busca.
      if(await this.renderVersion()!==renderVersion)return false;
+     if(this.searchPending)return false;
      return hotel;
     }
    }catch(error){if(error.name!=='StaleElementReferenceError')throw error;}

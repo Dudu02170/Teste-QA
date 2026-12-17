@@ -163,3 +163,8 @@ Correção: antes de aceitar vazio, reconfirma reset/estado limpo, busy e revis�
 Aceitação: três Selenium novos, 50 previstos, mantendo literalmente os 47 anteriores. Wrapper existente retém só a resposta de isDisplayed real; cliques/busca/limpeza/ordenação reais verificam vazio→resultado concluído, vazio→limpo e vazio→busca pendente, com recuperação/vazio legítimo, hotel completo, status/revisões/catálogo preservados. Três sondagens do método real aprovadas depois de corrigir a implementação de findElement no driver mínimo local; sintaxe aprovada. Conferir execução integral e logs no Actions/PR #1.
 
 Limites: fixture local/dados fictícios em Chrome, sem Trivago real, backend Java compatível, requests/reservas, dados reais ou serviços externos. Não oferece snapshot atômico ou coordenação entre consumidores; outros navegadores/seletores externos continuam pendentes. Branch qa/test-automation, PR #1 draft com base main, ainda fora da main; sem merge/force-push.
+
+
+## QA-TQA-016 — Coleta durante a preparação da busca (17/12/2026)
+
+Na mesma instância do Page Object, a coleta aguarda `search()` desde a preparação do formulário. Antes do clique, a fixture ainda exibe o hotel anterior e não sinaliza carregamento. A regressão segura a preparação, verifica que a coleta fica pendente e confirma os dados do novo hotel após a submissão. A fixture local mantém seu catálogo e seus sinais de busca.
