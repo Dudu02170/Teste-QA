@@ -883,3 +883,38 @@ scenario('coleta espera submissao pendente na mesma pagina antes de aceitar hote
   release();await searchOutcome;if(outcome)await outcome;
  }
 });
+
+
+for(const stage of ['search','submit'])scenario('limpar cancela a busca enquanto o Page Object prepara '+stage,async p=>{
+ await p.open('/qa/fixtures/hotels.html');
+ const page=new HotelsPage(p.driver);
+ await page.sortByRating();
+ assert.equal(await page.search('Manaus'),'results');
+ const catalog=await p.driver.executeScript('return hotels');
+ await p.driver.executeScript('window.__qaSubmitClicks=0;document.querySelector("[data-testid=search-button]").addEventListener("click",()=>window.__qaSubmitClicks++);');
+ const visible=page.visible.bind(page);
+ let atStage=false,release;
+ const gate=new Promise(resolve=>{release=resolve;});
+ page.visible=async locator=>{
+  if(locator===page.s[stage]&&!atStage){atStage=true;await gate;}
+  return visible(locator);
+ };
+ const search=page.search('Cidade inexistente');
+ const outcome=search.then(state=>({state}),error=>({error:String(error)}));
+ try{
+  await p.driver.wait(()=>atStage,10000,'Busca não chegou à preparação do formulário');
+  await p.click('[data-testid="clear-search"]');
+  const cleared=await queryState12(p);
+  release();
+  assert.equal(await search,'cancelled');
+  assert.equal(page.searchPending,false);
+  assert.equal(await p.driver.executeScript('return window.__qaSubmitClicks'),0);
+  assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'');
+  assert.equal(await p.driver.executeScript('return document.activeElement.id'),'input-auto-complete');
+  assert.deepEqual(await queryState12(p),cleared);
+  assert.equal(await searchStatus13(p),'Informe um destino para pesquisar.');
+  assert.equal(await page.search('Manaus'),'results');
+  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+  assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
+ }finally{release();await outcome;}
+});

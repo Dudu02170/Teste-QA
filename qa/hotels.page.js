@@ -40,8 +40,14 @@ export class HotelsPage {
    city=city.trim();
    const resetVersion=await this.resetVersion();
    const previous=[...await this.driver.findElements(this.s.card),...await this.driver.findElements(this.s.empty)];
-   const e=await this.visible(this.s.search);await e.clear();await e.sendKeys(city);
-   await (await this.visible(this.s.submit)).click();
+   const e=await this.visible(this.s.search);
+   if(await this.wasReset(resetVersion))return 'cancelled';
+   await e.clear();
+   if(await this.wasReset(resetVersion))return 'cancelled';
+   await e.sendKeys(city);
+   const submit=await this.visible(this.s.submit);
+   if(await this.wasReset(resetVersion))return 'cancelled';
+   await submit.click();
    // A previous result must be replaced before accepting the next terminal state.
    if(previous.length) await this.driver.wait(until.stalenessOf(previous[0]),10000,'Resultados anteriores não foram substituídos');
    return await this.driver.wait(async()=>{

@@ -168,3 +168,10 @@ Limites: fixture local/dados fictícios em Chrome, sem Trivago real, backend Jav
 ## QA-TQA-016 — Coleta durante a preparação da busca (17/12/2026)
 
 Na mesma instância do Page Object, a coleta aguarda `search()` desde a preparação do formulário. Antes do clique, a fixture ainda exibe o hotel anterior e não sinaliza carregamento. A regressão segura a preparação, verifica que a coleta fica pendente e confirma os dados do novo hotel após a submissão. A fixture local mantém seu catálogo e seus sinais de busca.
+
+
+## QA-TQA-017 — Limpeza durante a preparação da busca (18/12/2026)
+
+O Page Object verifica a revisão da limpeza antes de escrever no destino e antes de clicar em Pesquisar. Se a consulta foi limpa enquanto o formulário era preparado, retorna `cancelled` e libera a instância para uma nova busca. A ordenação e o catálogo da fixture permanecem disponíveis.
+
+Dois cenários Selenium pausam a localização do campo ou do botão, limpam o formulário e confirmam que não há clique tardio, que o destino continua vazio e que uma nova busca devolve o hotel esperado. A validação usa a fixture local.
