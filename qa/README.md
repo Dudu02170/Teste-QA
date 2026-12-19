@@ -175,3 +175,8 @@ Na mesma instância do Page Object, a coleta aguarda `search()` desde a prepara�
 O Page Object verifica a revisão da limpeza antes de escrever no destino e antes de clicar em Pesquisar. Se a consulta foi limpa enquanto o formulário era preparado, retorna `cancelled` e libera a instância para uma nova busca. A ordenação e o catálogo da fixture permanecem disponíveis.
 
 Dois cenários Selenium pausam a localização do campo ou do botão, limpam o formulário e confirmam que não há clique tardio, que o destino continua vazio e que uma nova busca devolve o hotel esperado. A validação usa a fixture local.
+
+
+## Ordenação por maior preço na fixture (19/12/2026)
+
+A opção Maior preço coloca os valores mais altos primeiro e mantém a ordem do catálogo em empates. A ordenação continua selecionada ao limpar e pesquisar novamente. O cenário Selenium usa o Page Object para conferir essa ordem e o retorno a Recomendados com o catálogo preservado.

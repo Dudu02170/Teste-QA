@@ -75,6 +75,7 @@ export class HotelsPage {
  }
  async sortByRating(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Avaliação e sugestões');}
  async sortByLowestPrice(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Menor preço');}
+ async sortByHighestPrice(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Maior preço');}
  async sortByRecommended(){await new Select(await this.visible(this.s.sort)).selectByVisibleText('Recomendados');}
  async firstHotel(){
   const resetVersion=await this.resetVersion();

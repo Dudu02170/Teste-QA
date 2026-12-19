@@ -918,3 +918,28 @@ for(const stage of ['search','submit'])scenario('limpar cancela a busca enquanto
   assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
  }finally{release();await outcome;}
 });
+
+
+scenario('ordena por maior preco com empate estavel e mantem ordenacao apos nova busca',async p=>{
+ await p.open('/qa/fixtures/hotels.html');
+ const page=new HotelsPage(p.driver);
+ await p.driver.executeScript("hotels.push({city:'Manaus',name:'Hotel QA Empate',rating:9.7,price:320});");
+ const catalog=await p.driver.executeScript('return hotels');
+ await page.sortByHighestPrice();
+ assert.deepEqual(await hotelNames(p),[]);
+ assert.equal(await searchStatus13(p),'Informe um destino para pesquisar.');
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),['Hotel QA Rio','Hotel QA Empate','Hotel QA Centro']);
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+ await page.sortByLowestPrice();
+ assert.deepEqual(await hotelNames(p),['Hotel QA Centro','Hotel QA Rio','Hotel QA Empate']);
+ await page.sortByHighestPrice();
+ await p.click('[data-testid="clear-search"]');
+ assert.equal((await queryState12(p)).sort,'Maior preço');
+ assert.deepEqual(await hotelNames(p),[]);
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),['Hotel QA Rio','Hotel QA Empate','Hotel QA Centro']);
+ await page.sortByRecommended();
+ assert.deepEqual(await hotelNames(p),['Hotel QA Centro','Hotel QA Rio','Hotel QA Empate']);
+ assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
+});

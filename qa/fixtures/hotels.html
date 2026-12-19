@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Fixture QA de hotéis</title>
 <h1>Busca de hotéis — fixture local</h1>
 <form id="search"><input id="input-auto-complete" required aria-label="Destino"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
-<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option></select></label>
+<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option></select></label>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
 <div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
 <script>
@@ -15,6 +15,7 @@ function render(){
  const visibleRows=[...rows];
  if(document.querySelector('select').selectedIndex===1)visibleRows.sort((a,b)=>b.rating-a.rating);
  if(document.querySelector('select').selectedIndex===2)visibleRows.sort((a,b)=>a.price-b.price);
+ if(document.querySelector('select').selectedIndex===3)visibleRows.sort((a,b)=>b.price-a.price);
  const nodes=visibleRows.map(h=>{
   const card=document.createElement('article');card.dataset.testid='hotel-card';
   for(const [tag,testid,text] of [
