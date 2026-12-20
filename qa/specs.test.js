@@ -949,7 +949,7 @@ scenario('destino invalido apresenta erro associado ao campo e preserva o result
  await p.open('/qa/fixtures/hotels.html');
  const page=new HotelsPage(p.driver);
  assert.equal(await page.search('Manaus'),'results');
- const input=await p.element('#input-auto-complete'),error=await p.element('#destination-error');
+ const input=await p.element('#input-auto-complete'),error=await p.driver.findElement(By.id('destination-error'));
  assert.equal(await input.getAttribute('aria-describedby'),'destination-error');
  assert.equal(await error.getAttribute('role'),'alert');
  const names=await hotelNames(p);
