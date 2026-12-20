@@ -943,3 +943,30 @@ scenario('ordena por maior preco com empate estavel e mantem ordenacao apos nova
  assert.deepEqual(await hotelNames(p),['Hotel QA Centro','Hotel QA Rio','Hotel QA Empate']);
  assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
 });
+
+
+scenario('destino invalido apresenta erro associado ao campo e preserva o resultado anterior',async p=>{
+ await p.open('/qa/fixtures/hotels.html');
+ const page=new HotelsPage(p.driver);
+ assert.equal(await page.search('Manaus'),'results');
+ const input=await p.element('#input-auto-complete'),error=await p.element('#destination-error');
+ assert.equal(await input.getAttribute('aria-describedby'),'destination-error');
+ assert.equal(await error.getAttribute('role'),'alert');
+ const names=await hotelNames(p);
+ await input.clear();
+ await p.click('[data-testid="search-button"]');
+ await p.waitText('#destination-error','Informe um destino não vazio como texto.');
+ assert.equal(await input.getAttribute('aria-invalid'),'true');
+ assert.deepEqual(await hotelNames(p),names);
+ await p.fill('#input-auto-complete','   ');
+ assert.equal(await error.getText(),'');
+ assert.equal(await input.getAttribute('aria-invalid'),null);
+ await p.click('[data-testid="search-button"]');
+ await p.waitText('#destination-error','Informe um destino não vazio como texto.');
+ assert.deepEqual(await hotelNames(p),names);
+ await p.click('[data-testid="clear-search"]');
+ assert.equal(await error.getText(),'');
+ assert.equal(await input.getAttribute('aria-invalid'),null);
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),names);
+});

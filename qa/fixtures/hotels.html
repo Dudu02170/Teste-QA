@@ -1,6 +1,7 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Fixture QA de hotéis</title>
 <h1>Busca de hotéis — fixture local</h1>
-<form id="search"><input id="input-auto-complete" required aria-label="Destino"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
+<form id="search"><input id="input-auto-complete" required aria-label="Destino" aria-describedby="destination-error"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
+<p id="destination-error" role="alert"></p>
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option></select></label>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
 <div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
@@ -37,7 +38,17 @@ function normalizarDestino(value){
 }
 const destination=document.querySelector('#input-auto-complete');
 const searchStatus=document.querySelector('#search-status');
-destination.addEventListener('input',()=>destination.setCustomValidity(''));
+const destinationError=document.querySelector('#destination-error');
+function clearDestinationError(){
+ destination.setCustomValidity('');
+ destination.removeAttribute('aria-invalid');
+ destinationError.textContent='';
+}
+destination.addEventListener('input',clearDestinationError);
+destination.addEventListener('invalid',()=>{
+ destination.setAttribute('aria-invalid','true');
+ destinationError.textContent='Informe um destino não vazio como texto.';
+});
 
 document.querySelector('#search').addEventListener('reset',()=>{
  // Invalida somente as conclusões locais ainda pendentes.
@@ -49,7 +60,7 @@ document.querySelector('#search').addEventListener('reset',()=>{
  rows=[];
  hasCompletedSearch=false;
  searchStatus.textContent='Informe um destino para pesquisar.';
- destination.setCustomValidity('');
+ clearDestinationError();
  const results=document.querySelector('#results');
  results.replaceChildren();
  results.setAttribute('aria-busy','false');
@@ -60,7 +71,7 @@ document.querySelector('#search').onsubmit=e=>{
  e.preventDefault();
  const city=destination.value.trim();
  if(!city){destination.setCustomValidity('Informe um destino não vazio como texto.');destination.reportValidity();return;}
- destination.setCustomValidity('');
+ clearDestinationError();
  const version=++searchVersion;
  document.querySelector('#results').removeAttribute('data-search-state');
  const nextRows=hotels.filter(h=>normalizarDestino(h.city)===normalizarDestino(city));

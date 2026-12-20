@@ -180,3 +180,8 @@ Dois cenários Selenium pausam a localização do campo ou do botão, limpam o f
 ## Ordenação por maior preço na fixture (19/12/2026)
 
 A opção Maior preço coloca os valores mais altos primeiro e mantém a ordem do catálogo em empates. A ordenação continua selecionada ao limpar e pesquisar novamente. O cenário Selenium usa o Page Object para conferir essa ordem e o retorno a Recomendados com o catálogo preservado.
+
+
+## Erro de destino associado ao campo (20/12/2026)
+
+A mensagem para campo vazio ou só com espaços é exibida junto ao destino e anunciada como alerta. Digitar ou limpar restaura o estado válido do controle. A tentativa inválida preserva os resultados da consulta anterior.
