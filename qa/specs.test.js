@@ -970,3 +970,25 @@ scenario('destino invalido apresenta erro associado ao campo e preserva o result
  assert.equal(await page.search('Manaus'),'results');
  assert.deepEqual(await hotelNames(p),names);
 });
+
+
+scenario('destino apenas com acentos combinantes não substitui a consulta anterior',async p=>{
+ await p.open('/qa/fixtures/hotels.html');
+ const page=new HotelsPage(p.driver);
+ await p.driver.executeScript("hotels.push({city:'São Paulo',name:'Hotel QA Paulista',rating:8.8,price:180})");
+ assert.equal(await page.search('Manaus'),'results');
+ const before=await queryState12(p),status=await searchStatus13(p),names=await hotelNames(p);
+ const invalid=' \u0301\u0327 ';
+ await p.fill('#input-auto-complete',invalid);
+ await p.click('[data-testid="search-button"]');
+ await p.waitText('#destination-error','Informe um destino não vazio como texto.');
+ const input=await p.element('#input-auto-complete');
+ assert.equal(await input.getAttribute('aria-invalid'),'true');
+ assert.deepEqual(await queryState12(p),{...before,query:invalid});
+ assert.deepEqual(await hotelNames(p),names);
+ assert.equal(await searchStatus13(p),status);
+ assert.equal(await page.search('Sa\u0303o Paulo'),'results');
+ assert.equal(await input.getAttribute('aria-invalid'),null);
+ assert.deepEqual(await hotelNames(p),['Hotel QA Paulista']);
+ assert.equal(Number((await queryState12(p)).version),Number(before.version)+1);
+});

@@ -70,11 +70,12 @@ document.querySelector('#search').addEventListener('reset',()=>{
 document.querySelector('#search').onsubmit=e=>{
  e.preventDefault();
  const city=destination.value.trim();
- if(!city){destination.setCustomValidity('Informe um destino não vazio como texto.');destination.reportValidity();return;}
+ const query=normalizarDestino(city);
+ if(!query){destination.setCustomValidity('Informe um destino não vazio como texto.');destination.reportValidity();return;}
  clearDestinationError();
  const version=++searchVersion;
  document.querySelector('#results').removeAttribute('data-search-state');
- const nextRows=hotels.filter(h=>normalizarDestino(h.city)===normalizarDestino(city));
+ const nextRows=hotels.filter(h=>normalizarDestino(h.city)===query);
  const results=document.querySelector('#results');
  results.dataset.searchVersion=String(version);
  results.setAttribute('aria-busy','true');
