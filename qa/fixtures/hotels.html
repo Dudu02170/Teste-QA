@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Fixture QA de hotéis</title>
 <h1>Busca de hotéis — fixture local</h1>
-<form id="search"><input id="input-auto-complete" required aria-label="Destino" aria-describedby="destination-error"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search">Limpar busca</button></form>
+<form id="search"><input id="input-auto-complete" required aria-label="Destino" aria-describedby="destination-error"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search" aria-keyshortcuts="Escape" title="No campo Destino, pressione Esc para limpar">Limpar busca</button></form>
 <p id="destination-error" role="alert"></p>
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option></select></label>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
@@ -45,6 +45,11 @@ function clearDestinationError(){
  destinationError.textContent='';
 }
 destination.addEventListener('input',clearDestinationError);
+destination.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||event.isComposing||event.repeat)return;
+ event.preventDefault();
+ destination.form.reset();
+});
 destination.addEventListener('invalid',()=>{
  destination.setAttribute('aria-invalid','true');
  destinationError.textContent='Informe um destino não vazio como texto.';

@@ -1,4 +1,4 @@
-import { By } from 'selenium-webdriver';
+import { By, Key } from 'selenium-webdriver';
 import { scenario, assert } from './support.js';
 import { HotelsPage } from './hotels.page.js';
 scenario('pesquisa Manaus retorna nome avaliacao e preco',async p=>{
@@ -991,4 +991,30 @@ scenario('destino apenas com acentos combinantes não substitui a consulta anter
  assert.equal(await input.getAttribute('aria-invalid'),null);
  assert.deepEqual(await hotelNames(p),['Hotel QA Paulista']);
  assert.equal(Number((await queryState12(p)).version),Number(before.version)+1);
+});
+
+
+scenario('Esc no destino limpa a busca e ignora a conclusão local ainda pendente',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');
+ const page=new HotelsPage(p.driver);
+ assert.equal(await page.search('Manaus'),'results');
+ await page.sortByRating();
+ const before=await queryState12(p), input=await p.element('#input-auto-complete');
+ await holdOverlappingSearches(p);
+ try{
+  await queueSearch(p,'Cidade inexistente',1);
+  assert.equal(await busyState(p),'true');
+  await input.sendKeys(Key.ESCAPE);
+  await clearedSearch(p,'Avaliação e sugestões');
+  const cleared=await queryState12(p);
+  assert.equal(Number(cleared.reset),Number(before.reset)+1);
+  assert.equal(await p.driver.executeScript('return document.activeElement.id'),'input-auto-complete');
+  await p.driver.executeScript('window.__qaQueuedSearches[0]()');
+  assert.deepEqual(await queryState12(p),cleared);
+ }finally{
+  await p.driver.executeScript('window.setTimeout=window.__qaRaceTimeout');
+ }
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),['Hotel QA Rio','Hotel QA Centro']);
+ assert.deepEqual((await queryState12(p)).catalog,before.catalog);
 });
