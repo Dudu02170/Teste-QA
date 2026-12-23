@@ -2,7 +2,7 @@
 <h1>Busca de hotéis — fixture local</h1>
 <form id="search"><input id="input-auto-complete" required aria-label="Destino" aria-describedby="destination-error"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search" aria-keyshortcuts="Escape" title="No campo Destino, pressione Esc para limpar">Limpar busca</button></form>
 <p id="destination-error" role="alert"></p>
-<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option></select></label>
+<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option><option>Nome (A–Z)</option></select></label>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
 <div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
 <script>
@@ -17,6 +17,7 @@ function render(){
  if(document.querySelector('select').selectedIndex===1)visibleRows.sort((a,b)=>b.rating-a.rating);
  if(document.querySelector('select').selectedIndex===2)visibleRows.sort((a,b)=>a.price-b.price);
  if(document.querySelector('select').selectedIndex===3)visibleRows.sort((a,b)=>b.price-a.price);
+ if(document.querySelector('select').selectedIndex===4)visibleRows.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base',numeric:true}));
  const nodes=visibleRows.map(h=>{
   const card=document.createElement('article');card.dataset.testid='hotel-card';
   for(const [tag,testid,text] of [

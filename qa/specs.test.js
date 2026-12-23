@@ -1018,3 +1018,20 @@ scenario('Esc no destino limpa a busca e ignora a conclusão local ainda pendent
  assert.deepEqual(await hotelNames(p),['Hotel QA Rio','Hotel QA Centro']);
  assert.deepEqual((await queryState12(p)).catalog,before.catalog);
 });
+
+scenario('ordena nomes de hoteis com acentos e numeros preservando catalogo e nova busca',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const page=new HotelsPage(p.driver);
+ await p.driver.executeScript("hotels.push({city:'Manaus',name:'Água QA 10',rating:8,price:100},{city:'Manaus',name:'Agua QA 2',rating:8,price:100});");
+ const catalog=await p.driver.executeScript('return hotels');
+ await p.driver.executeScript('const select=document.getElementById("sorting-selector");select.selectedIndex=4;select.dispatchEvent(new Event("change",{bubbles:true}));');
+ assert.deepEqual(await hotelNames(p),[]);
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),['Agua QA 2','Água QA 10','Hotel QA Centro','Hotel QA Rio']);
+ await p.click('[data-testid="clear-search"]');
+ assert.equal((await queryState12(p)).sort,'Nome (A–Z)');
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),['Agua QA 2','Água QA 10','Hotel QA Centro','Hotel QA Rio']);
+ await page.sortByRecommended();
+ assert.deepEqual(await hotelNames(p),catalog.map(h=>h.name));
+ assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
+});
