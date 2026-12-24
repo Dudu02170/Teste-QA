@@ -185,3 +185,9 @@ A opção Maior preço coloca os valores mais altos primeiro e mantém a ordem d
 ## Erro de destino associado ao campo (20/12/2026)
 
 A mensagem para campo vazio ou só com espaços é exibida junto ao destino e anunciada como alerta. Digitar ou limpar restaura o estado válido do controle. A tentativa inválida preserva os resultados da consulta anterior.
+
+
+## Avaliação mínima na fixture — 24/12/2026
+O seletor oferece Qualquer avaliação, 8 ou mais e 9 ou mais, com limite inclusivo. Projeta os resultados do destino submetido e combina com a ordenação; o status informa quantidade filtrada ou ausência por avaliação. Mudar o campo de destino sem pesquisar não muda a cidade do status. Filtro e ordenação permanecem ao limpar/pesquisar; mudar o filtro durante carregamento não encerra a busca.
+
+Dois cenários Selenium novos cobrem limite, combinação, vazio/recuperação, status e atraso controlado com catálogo preservado. Main.py, Page Object, suporte e dependências permanecem. É melhoria do exercício/fixture local, sem Trivago real, backend Java, requests ou reservas. Conferir regressão completa e logs no PR #1/Actions.

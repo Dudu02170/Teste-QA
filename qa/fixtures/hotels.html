@@ -3,17 +3,31 @@
 <form id="search"><input id="input-auto-complete" required aria-label="Destino" aria-describedby="destination-error"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search" aria-keyshortcuts="Escape" title="No campo Destino, pressione Esc para limpar">Limpar busca</button></form>
 <p id="destination-error" role="alert"></p>
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option><option>Nome (A–Z)</option></select></label>
+<label>Avaliação mínima<select id="rating-filter"><option value="">Qualquer avaliação</option><option value="8">8 ou mais</option><option value="9">9 ou mais</option></select></label>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
 <div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
 <script>
 const hotels=[{city:'Manaus',name:'Hotel QA Centro',rating:8.2,price:250},{city:'Manaus',name:'Hotel QA Rio',rating:9.4,price:320}];
-let rows=[],searchVersion=0,renderVersion=0,hasCompletedSearch=false;
+let rows=[],searchVersion=0,renderVersion=0,hasCompletedSearch=false,completedCity='';
 const searchDelay=Math.min(1000,Math.max(0,Number(new URLSearchParams(location.search).get('delay'))||0));
+function filteredRows(){
+ const minimum=document.querySelector('#rating-filter').value;
+ return rows.filter(h=>!minimum||h.rating>=Number(minimum));
+}
+function updateSearchStatus(){
+ if(!hasCompletedSearch||document.querySelector('#results').getAttribute('aria-busy')==='true')return;
+ const count=filteredRows().length,minimum=document.querySelector('#rating-filter').value;
+ if(minimum&&rows.length){
+  searchStatus.textContent=count?'Hotéis com avaliação mínima em '+completedCity+': '+count+' de '+rows.length+'.':'Nenhum hotel atende à avaliação mínima em '+completedCity+'.';
+ }else{
+  searchStatus.textContent=count?count+(count===1?' hotel encontrado em ':' hotéis encontrados em ')+completedCity+'.':'Nenhum hotel encontrado em '+completedCity+'.';
+ }
+}
 function render(){
  document.querySelector('#results').dataset.renderVersion=String(++renderVersion);
  // Ordenar sem consulta concluída mantém o estado inicial/limpo, sem falso vazio.
  if(!hasCompletedSearch){document.querySelector('#results').replaceChildren();return;}
- const visibleRows=[...rows];
+ const visibleRows=filteredRows();
  if(document.querySelector('select').selectedIndex===1)visibleRows.sort((a,b)=>b.rating-a.rating);
  if(document.querySelector('select').selectedIndex===2)visibleRows.sort((a,b)=>a.price-b.price);
  if(document.querySelector('select').selectedIndex===3)visibleRows.sort((a,b)=>b.price-a.price);
@@ -30,7 +44,7 @@ function render(){
  });
  if(!nodes.length){
   const empty=document.createElement('p');empty.dataset.testid='no-results';
-  empty.setAttribute('role','status');empty.textContent='Nenhum hotel encontrado.';nodes.push(empty);
+  empty.setAttribute('role','status');empty.textContent=rows.length?'Nenhum hotel atende à avaliação mínima.':'Nenhum hotel encontrado.';nodes.push(empty);
  }
  document.querySelector('#results').replaceChildren(...nodes);
 }
@@ -87,12 +101,13 @@ document.querySelector('#search').onsubmit=e=>{
  results.setAttribute('aria-busy','true');
  searchStatus.textContent='Buscando hotéis em '+city+'...';
  // Só a busca mais recente pode publicar resultados e encerrar o carregamento.
- const complete=()=>{if(version!==searchVersion)return;rows=nextRows;hasCompletedSearch=true;render();results.setAttribute('aria-busy','false');
-  searchStatus.textContent=rows.length?rows.length+(rows.length===1?' hotel encontrado em ':' hotéis encontrados em ')+city+'.':'Nenhum hotel encontrado em '+city+'.';
+ const complete=()=>{if(version!==searchVersion)return;rows=nextRows;completedCity=city;hasCompletedSearch=true;render();results.setAttribute('aria-busy','false');
+  updateSearchStatus();
  };
  // With a delay, old cards intentionally remain visible until replacement.
  if(searchDelay)setTimeout(complete,searchDelay);else complete();
 };
 // Ordenação é uma projeção: não muda a sequência recomendada nem perde a seleção ao buscar.
 document.querySelector('select').onchange=()=>render();
+document.querySelector('#rating-filter').onchange=()=>{render();updateSearchStatus();};
 </script></html>
