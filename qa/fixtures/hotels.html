@@ -4,6 +4,7 @@
 <p id="destination-error" role="alert"></p>
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option><option>Nome (A–Z)</option></select></label>
 <label>Avaliação mínima<select id="rating-filter"><option value="">Qualquer avaliação</option><option value="8">8 ou mais</option><option value="9">9 ou mais</option></select></label>
+<label>Preço máximo por diária<select id="price-filter"><option value="">Qualquer preço</option><option value="200">Até R$ 200</option><option value="300">Até R$ 300</option></select></label>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
 <div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
 <script>
@@ -12,12 +13,16 @@ let rows=[],searchVersion=0,renderVersion=0,hasCompletedSearch=false,completedCi
 const searchDelay=Math.min(1000,Math.max(0,Number(new URLSearchParams(location.search).get('delay'))||0));
 function filteredRows(){
  const minimum=document.querySelector('#rating-filter').value;
- return rows.filter(h=>!minimum||h.rating>=Number(minimum));
+ const maximum=document.querySelector('#price-filter').value;
+ return rows.filter(h=>(!minimum||h.rating>=Number(minimum))&&(!maximum||h.price<=Number(maximum)));
 }
 function updateSearchStatus(){
  if(!hasCompletedSearch||document.querySelector('#results').getAttribute('aria-busy')==='true')return;
  const count=filteredRows().length,minimum=document.querySelector('#rating-filter').value;
- if(minimum&&rows.length){
+ const maximum=document.querySelector('#price-filter').value;
+ if(maximum&&rows.length){
+  searchStatus.textContent=count?'Hotéis com filtros em '+completedCity+': '+count+' de '+rows.length+'.':'Nenhum hotel atende aos filtros em '+completedCity+'.';
+ }else if(minimum&&rows.length){
   searchStatus.textContent=count?'Hotéis com avaliação mínima em '+completedCity+': '+count+' de '+rows.length+'.':'Nenhum hotel atende à avaliação mínima em '+completedCity+'.';
  }else{
   searchStatus.textContent=count?count+(count===1?' hotel encontrado em ':' hotéis encontrados em ')+completedCity+'.':'Nenhum hotel encontrado em '+completedCity+'.';
@@ -44,7 +49,7 @@ function render(){
  });
  if(!nodes.length){
   const empty=document.createElement('p');empty.dataset.testid='no-results';
-  empty.setAttribute('role','status');empty.textContent=rows.length?'Nenhum hotel atende à avaliação mínima.':'Nenhum hotel encontrado.';nodes.push(empty);
+  empty.setAttribute('role','status');empty.textContent=rows.length?(document.querySelector('#price-filter').value?'Nenhum hotel atende aos filtros.':'Nenhum hotel atende à avaliação mínima.'):'Nenhum hotel encontrado.';nodes.push(empty);
  }
  document.querySelector('#results').replaceChildren(...nodes);
 }
@@ -110,4 +115,5 @@ document.querySelector('#search').onsubmit=e=>{
 // Ordenação é uma projeção: não muda a sequência recomendada nem perde a seleção ao buscar.
 document.querySelector('select').onchange=()=>render();
 document.querySelector('#rating-filter').onchange=()=>{render();updateSearchStatus();};
+document.querySelector('#price-filter').onchange=()=>{render();updateSearchStatus();};
 </script></html>

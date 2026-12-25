@@ -1097,3 +1097,61 @@ scenario('filtro durante carregamento preserva busca pendente e distingue vazio 
  assert.deepEqual(await hotelNames(p),['Hotel QA Centro','Hotel QA Rio']);
  assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
 });
+
+scenario('preco maximo inclui limite combina avaliacao e ordem e permanece ao limpar',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const page=new HotelsPage(p.driver);
+ await p.driver.executeScript("hotels.push({city:'Manaus',name:'Hotel QA Econômico',rating:8.5,price:200},{city:'Manaus',name:'Hotel QA Teto',rating:9,price:300});");
+ const catalog=await p.driver.executeScript('return hotels');
+ await p.select('#price-filter','300');assert.deepEqual(await hotelNames(p),[]);
+ assert.equal(await searchStatus13(p),'Informe um destino para pesquisar.');
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),['Hotel QA Centro','Hotel QA Econômico','Hotel QA Teto']);
+ assert.equal(await searchStatus13(p),'Hotéis com filtros em Manaus: 3 de 4.');
+ await p.select('#rating-filter','9');assert.deepEqual(await hotelNames(p),['Hotel QA Teto']);
+ await p.select('#sorting-selector','Maior preço');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Teto',rating:'9',price:'R$ 300,00'});
+ await p.fill('#input-auto-complete','Destino não enviado');await p.select('#price-filter','200');
+ assert.deepEqual(await hotelNames(p),[]);await p.waitText('[data-testid="no-results"]','Nenhum hotel atende aos filtros.');
+ assert.equal(await searchStatus13(p),'Nenhum hotel atende aos filtros em Manaus.');
+ await assert.rejects(()=>page.firstHotel(),/Nenhum hotel disponível no resultado atual/);
+ await p.select('#rating-filter','8');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Econômico',rating:'8.5',price:'R$ 200,00'});
+ await p.select('#price-filter','');
+ assert.deepEqual(await hotelNames(p),['Hotel QA Rio','Hotel QA Teto','Hotel QA Centro','Hotel QA Econômico']);
+ assert.equal(await searchStatus13(p),'Hotéis com avaliação mínima em Manaus: 4 de 4.');
+ await p.select('#price-filter','300');await p.click('[data-testid="clear-search"]');
+ assert.deepEqual(await hotelNames(p),[]);
+ assert.equal(await (await p.element('#price-filter')).getAttribute('value'),'300');
+ assert.equal(await (await p.element('#rating-filter')).getAttribute('value'),'8');
+ assert.equal((await queryState12(p)).sort,'Maior preço');
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),['Hotel QA Teto','Hotel QA Centro','Hotel QA Econômico']);
+ assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
+});
+
+scenario('preco durante carregamento preserva busca e distingue cidade vazia de filtro vazio',async p=>{
+ await p.open('/qa/fixtures/hotels.html?delay=250');const page=new HotelsPage(p.driver);
+ await p.driver.executeScript("hotels.push({city:'Porto Alegre',name:'Hotel QA Local',rating:9,price:300});");
+ const catalog=await p.driver.executeScript('return hotels');
+ assert.equal(await page.search('Manaus'),'results');
+ await holdNextSearch(p);const pending=page.search('Porto Alegre');
+ const observed=pending.then(state=>({state}),error=>({error:String(error)}));
+ try{
+  await p.driver.wait(()=>p.driver.executeScript('return document.getElementById("results").getAttribute("aria-busy")==="true"&&typeof window.__qaCompleteSearch==="function"'),10000);
+  await p.select('#price-filter','200');assert.deepEqual(await hotelNames(p),[]);
+  assert.equal(await searchStatus13(p),'Buscando hotéis em Porto Alegre...');assert.equal(await busyState(p),'true');
+  assert.deepEqual(await Promise.race([observed,new Promise(resolve=>setTimeout(()=>resolve({pending:true}),600))]),{pending:true});
+  await p.driver.executeScript('window.__qaCompleteSearch()');assert.equal(await pending,'empty');
+  assert.equal(await searchStatus13(p),'Nenhum hotel atende aos filtros em Porto Alegre.');
+  await p.select('#price-filter','300');
+  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Local',rating:'9',price:'R$ 300,00'});
+  assert.equal(await searchStatus13(p),'Hotéis com filtros em Porto Alegre: 1 de 1.');
+ }finally{
+  await p.driver.executeScript('if(window.__qaCompleteSearch)window.__qaCompleteSearch();window.setTimeout=window.__qaNativeTimeout;');await observed;
+ }
+ assert.equal(await page.search('Cidade inexistente'),'empty');
+ assert.equal(await searchStatus13(p),'Nenhum hotel encontrado em Cidade inexistente.');
+ await p.waitText('[data-testid="no-results"]','Nenhum hotel encontrado.');
+ await p.select('#price-filter','');assert.equal(await searchStatus13(p),'Nenhum hotel encontrado em Cidade inexistente.');
+ assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
+});

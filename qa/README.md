@@ -191,3 +191,12 @@ A mensagem para campo vazio ou só com espaços é exibida junto ao destino e an
 O seletor oferece Qualquer avaliação, 8 ou mais e 9 ou mais, com limite inclusivo. Projeta os resultados do destino submetido e combina com a ordenação; o status informa quantidade filtrada ou ausência por avaliação. Mudar o campo de destino sem pesquisar não muda a cidade do status. Filtro e ordenação permanecem ao limpar/pesquisar; mudar o filtro durante carregamento não encerra a busca.
 
 Dois cenários Selenium novos cobrem limite, combinação, vazio/recuperação, status e atraso controlado com catálogo preservado. Main.py, Page Object, suporte e dependências permanecem. É melhoria do exercício/fixture local, sem Trivago real, backend Java, requests ou reservas. Conferir regressão completa e logs no PR #1/Actions.
+
+
+## Preço máximo por diária na fixture — 25/12/2026
+
+O seletor oferece Qualquer preço, Até R$ 200 e Até R$ 300, com limite inclusivo em reais. Projeta os hotéis do destino submetido e combina avaliação mínima e ordenação. Com preço ativo, status/vazio informam o resultado dos filtros; cidade sem hotéis conserva a mensagem própria. Editar destino sem pesquisar não troca a cidade do status. Limpar a busca mantém os filtros e a ordenação; trocar preço durante carregamento não encerra a busca.
+
+Aceitação: dois Selenium novos (62 previstos com os 60 anteriores intactos) cobrem limites 200/300, interseção com avaliação/ordem/coleta, vazio/recuperação, limpeza/nova busca, atraso controlado e catálogo preservado. Sintaxe aprovada; sonda dos renderizadores reais com DOM mínimo conferiu projeção, status e imutabilidade do catálogo, sem constituir navegador. Conferir execução integral e logs no Actions/PR #1.
+
+Escopo: exercício local em qa/fixtures/hotels.html, com dados fictícios; main.py, Page Object, suporte, dependências e catálogo padrão intactos. Não acessa Trivago real nem usa backend Java, reservas, dados ou serviços externos. PR #1, branch qa/test-automation para main; alterações não integradas.
