@@ -200,3 +200,6 @@ O seletor oferece Qualquer preço, Até R$ 200 e Até R$ 300, com limite inclusi
 Aceitação: dois Selenium novos (62 previstos com os 60 anteriores intactos) cobrem limites 200/300, interseção com avaliação/ordem/coleta, vazio/recuperação, limpeza/nova busca, atraso controlado e catálogo preservado. Sintaxe aprovada; sonda dos renderizadores reais com DOM mínimo conferiu projeção, status e imutabilidade do catálogo, sem constituir navegador. Conferir execução integral e logs no Actions/PR #1.
 
 Escopo: exercício local em qa/fixtures/hotels.html, com dados fictícios; main.py, Page Object, suporte, dependências e catálogo padrão intactos. Não acessa Trivago real nem usa backend Java, reservas, dados ou serviços externos. PR #1, branch qa/test-automation para main; alterações não integradas.
+
+
+Validação inicial do preço: Actions 51774966007 e 51774960938 confirmaram 61/62 cenários, incluindo os 60 anteriores. O primeiro cenário novo usou selectByValue para Maior preço, mas a opção da fixture não declara atributo value. Corrigida somente essa seleção para Select.selectByVisibleText, mantendo todas as asserções, aplicação, fixture, Page Object e os testes anteriores. Repetir a regressão integral; não se declara aprovação antes dos novos logs.

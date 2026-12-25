@@ -1,4 +1,4 @@
-import { By, Key } from 'selenium-webdriver';
+import { By, Key, Select } from 'selenium-webdriver';
 import { scenario, assert } from './support.js';
 import { HotelsPage } from './hotels.page.js';
 scenario('pesquisa Manaus retorna nome avaliacao e preco',async p=>{
@@ -1108,7 +1108,7 @@ scenario('preco maximo inclui limite combina avaliacao e ordem e permanece ao li
  assert.deepEqual(await hotelNames(p),['Hotel QA Centro','Hotel QA Econômico','Hotel QA Teto']);
  assert.equal(await searchStatus13(p),'Hotéis com filtros em Manaus: 3 de 4.');
  await p.select('#rating-filter','9');assert.deepEqual(await hotelNames(p),['Hotel QA Teto']);
- await p.select('#sorting-selector','Maior preço');
+ await new Select(await p.element('#sorting-selector')).selectByVisibleText('Maior preço');
  assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Teto',rating:'9',price:'R$ 300,00'});
  await p.fill('#input-auto-complete','Destino não enviado');await p.select('#price-filter','200');
  assert.deepEqual(await hotelNames(p),[]);await p.waitText('[data-testid="no-results"]','Nenhum hotel atende aos filtros.');
