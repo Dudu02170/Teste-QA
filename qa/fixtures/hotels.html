@@ -5,6 +5,7 @@
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option><option>Nome (A–Z)</option></select></label>
 <label>Avaliação mínima<select id="rating-filter"><option value="">Qualquer avaliação</option><option value="8">8 ou mais</option><option value="9">9 ou mais</option></select></label>
 <label>Preço máximo por diária<select id="price-filter"><option value="">Qualquer preço</option><option value="200">Até R$ 200</option><option value="300">Até R$ 300</option></select></label>
+<button type="button" id="clear-filters">Limpar filtros</button>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
 <div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
 <script>
@@ -116,4 +117,11 @@ document.querySelector('#search').onsubmit=e=>{
 document.querySelector('select').onchange=()=>render();
 document.querySelector('#rating-filter').onchange=()=>{render();updateSearchStatus();};
 document.querySelector('#price-filter').onchange=()=>{render();updateSearchStatus();};
+document.querySelector('#clear-filters').onclick=()=>{
+ document.querySelector('#rating-filter').value='';
+ document.querySelector('#price-filter').value='';
+ render();
+ updateSearchStatus();
+ document.querySelector('#rating-filter').focus();
+};
 </script></html>

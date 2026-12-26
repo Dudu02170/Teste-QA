@@ -203,3 +203,12 @@ Escopo: exercício local em qa/fixtures/hotels.html, com dados fictícios; main.
 
 
 Validação inicial do preço: Actions 51774966007 e 51774960938 confirmaram 61/62 cenários, incluindo os 60 anteriores. O primeiro cenário novo usou selectByValue para Maior preço, mas a opção da fixture não declara atributo value. Corrigida somente essa seleção para Select.selectByVisibleText, mantendo todas as asserções, aplicação, fixture, Page Object e os testes anteriores. Repetir a regressão integral; não se declara aprovação antes dos novos logs.
+
+
+## Limpar filtros sem perder consulta — 26/12/2026
+
+Limpar filtros restaura Qualquer avaliação e Qualquer preço, mantendo destino digitado, cidade submetida, ordenação e catálogo. Recalcula resultados/status e leva foco à avaliação. Antes de pesquisar mantém o estado inicial; durante carregamento não conclui, reinicia ou cancela a busca. Limpar busca conserva seu comportamento anterior.
+
+Aceitação: dois Selenium novos cobrem ação por teclado, vazio/recuperação, foco e consulta preservada, além de atraso controlado com resultado final da cidade correta. Os 62 cenários anteriores permanecem intactos; total previsto 64. Sintaxe aprovada, conferir Actions/logs antes de declarar regressão aprovada.
+
+Exercício na fixture local, sem Trivago, backend Java, reserva ou serviço externo. main.py, Page Object, adaptadores, dependências e catálogo padrão preservados. Branch qa/test-automation, PR #1 para main; fora da main.
