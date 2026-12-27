@@ -212,3 +212,10 @@ Limpar filtros restaura Qualquer avaliação e Qualquer preço, mantendo destino
 Aceitação: dois Selenium novos cobrem ação por teclado, vazio/recuperação, foco e consulta preservada, além de atraso controlado com resultado final da cidade correta. Os 62 cenários anteriores permanecem intactos; total previsto 64. Sintaxe aprovada, conferir Actions/logs antes de declarar regressão aprovada.
 
 Exercício na fixture local, sem Trivago, backend Java, reserva ou serviço externo. main.py, Page Object, adaptadores, dependências e catálogo padrão preservados. Branch qa/test-automation, PR #1 para main; fora da main.
+
+
+## Nome Z–A na fixture — 27/12/2026
+
+Nova ordenação por nome decrescente usa pt-BR com números naturais e mantém os filtros, catálogo e seleção ao limpar/pesquisar. A–Z e demais opções conservam seu comportamento. Um Selenium novo cobre estado inicial, consulta/coleta, números 2/10, filtros combinados, limpeza/nova busca e catálogo intacto; os 64 anteriores permanecem, 65 previstos. Sintaxe aprovada; conferir Actions/logs no PR #1.
+
+Exercício local, sem Trivago real, backend Java, reservas ou serviços externos. main.py, Page Object, suporte, dependências e catálogo padrão preservados. Branch qa/test-automation para main, PR #1 aberto; fora da main.

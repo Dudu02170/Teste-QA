@@ -2,7 +2,7 @@
 <h1>Busca de hotéis — fixture local</h1>
 <form id="search"><input id="input-auto-complete" required aria-label="Destino" aria-describedby="destination-error"><button data-testid="search-button">Pesquisar</button><button type="reset" data-testid="clear-search" aria-keyshortcuts="Escape" title="No campo Destino, pressione Esc para limpar">Limpar busca</button></form>
 <p id="destination-error" role="alert"></p>
-<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option><option>Nome (A–Z)</option></select></label>
+<label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option><option>Nome (A–Z)</option><option>Nome (Z–A)</option></select></label>
 <label>Avaliação mínima<select id="rating-filter"><option value="">Qualquer avaliação</option><option value="8">8 ou mais</option><option value="9">9 ou mais</option></select></label>
 <label>Preço máximo por diária<select id="price-filter"><option value="">Qualquer preço</option><option value="200">Até R$ 200</option><option value="300">Até R$ 300</option></select></label>
 <button type="button" id="clear-filters">Limpar filtros</button>
@@ -38,6 +38,7 @@ function render(){
  if(document.querySelector('select').selectedIndex===2)visibleRows.sort((a,b)=>a.price-b.price);
  if(document.querySelector('select').selectedIndex===3)visibleRows.sort((a,b)=>b.price-a.price);
  if(document.querySelector('select').selectedIndex===4)visibleRows.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base',numeric:true}));
+ if(document.querySelector('select').selectedIndex===5)visibleRows.sort((a,b)=>b.name.localeCompare(a.name,'pt-BR',{sensitivity:'base',numeric:true}));
  const nodes=visibleRows.map(h=>{
   const card=document.createElement('article');card.dataset.testid='hotel-card';
   for(const [tag,testid,text] of [
