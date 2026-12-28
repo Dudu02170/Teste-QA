@@ -219,3 +219,10 @@ Exercício na fixture local, sem Trivago, backend Java, reserva ou serviço exte
 Nova ordenação por nome decrescente usa pt-BR com números naturais e mantém os filtros, catálogo e seleção ao limpar/pesquisar. A–Z e demais opções conservam seu comportamento. Um Selenium novo cobre estado inicial, consulta/coleta, números 2/10, filtros combinados, limpeza/nova busca e catálogo intacto; os 64 anteriores permanecem, 65 previstos. Sintaxe aprovada; conferir Actions/logs no PR #1.
 
 Exercício local, sem Trivago real, backend Java, reservas ou serviços externos. main.py, Page Object, suporte, dependências e catálogo padrão preservados. Branch qa/test-automation para main, PR #1 aberto; fora da main.
+
+
+## Destino sem conteúdo visível — 28/12/2026
+
+A fixture recusa destino formado apenas por espaços, controles, formatação ou Unicode ignorável antes de iniciar busca. Mantém a consulta/status anteriores, revisão e carregamento; informa o erro associado ao campo. Digitar destino válido limpa o erro e permite buscar. Não remove caracteres de destinos com conteúdo.
+
+Aceitação: um Selenium novo cobre quatro negativos com consulta anterior preservada e recuperação com Manaus; os 65 anteriores ficam intactos, 66 previstos. Sintaxe aprovada; sonda local reproduziu quatro aceitações antigas e recusas novas. Conferir Actions/logs no PR #1. Fixture local, sem Trivago real, backend Java, reserva ou serviço externo. main.py, Page Object, suporte e dependências preservados. Branch qa/test-automation para main, PR #1 aberto; fora da main.

@@ -1223,3 +1223,20 @@ scenario('nome Z A ordena naturalmente combina filtros e preserva escolha ao lim
  assert.deepEqual(await hotelNames(p),['Hotel QA 2','Hotel QA 10','Hotel QA Centro','Hotel QA Rio']);
  assert.deepEqual(await p.driver.executeScript('return hotels'),catalog);
 });
+
+scenario('destino apenas invisivel nao inicia busca nem substitui consulta e recupera',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const page=new HotelsPage(p.driver);
+ await page.search('Manaus');const names=await hotelNames(p),status=await searchStatus13(p);
+ const version=await p.driver.executeScript('return document.querySelector("#results").dataset.searchVersion');
+ for(const value of ['\u200B','\uFE0F','\u3164',' \u200B\u2060 ']){
+  await p.fill('#input-auto-complete',value);await p.click('[data-testid="search-button"]');
+  await p.waitText('#destination-error','Informe um destino não vazio como texto.');
+  assert.equal(await (await p.element('#input-auto-complete')).getAttribute('aria-invalid'),'true');
+  assert.deepEqual(await hotelNames(p),names);assert.equal(await searchStatus13(p),status);
+  assert.equal(await busyState(p),'false');
+  assert.equal(await p.driver.executeScript('return document.querySelector("#results").dataset.searchVersion'),version);
+ }
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await hotelNames(p),names);
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('aria-invalid'),null);
+});

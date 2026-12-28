@@ -98,7 +98,7 @@ document.querySelector('#search').onsubmit=e=>{
  e.preventDefault();
  const city=destination.value.trim();
  const query=normalizarDestino(city);
- if(!query){destination.setCustomValidity('Informe um destino não vazio como texto.');destination.reportValidity();return;}
+ if(!query||!/[^\s\p{Cf}\p{Cc}\p{Default_Ignorable_Code_Point}]/u.test(city)){destination.setCustomValidity('Informe um destino não vazio como texto.');destination.reportValidity();return;}
  clearDestinationError();
  const version=++searchVersion;
  document.querySelector('#results').removeAttribute('data-search-state');
