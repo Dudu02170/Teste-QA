@@ -1240,3 +1240,27 @@ scenario('destino apenas invisivel nao inicia busca nem substitui consulta e rec
  assert.deepEqual(await hotelNames(p),names);
  assert.equal(await (await p.element('#input-auto-complete')).getAttribute('aria-invalid'),null);
 });
+
+scenario('Page Object recusa destino so invisivel antes do DOM e preserva consulta com recuperacao',async p=>{
+ await p.open('/qa/fixtures/hotels.html');const page=new HotelsPage(p.driver);
+ await page.search('Manaus');await page.sortByRating();
+ const before=await queryState12(p),names=await hotelNames(p),status=await searchStatus13(p);
+ const markup=await p.driver.executeScript('return document.querySelector("#results").innerHTML');
+ for(const value of ['\u200B','\uFE0F','\u3164',' \u200B\u2060 ','\u034F']){
+  await assert.rejects(()=>page.search(value),{name:'TypeError',message:'Informe um destino não vazio como texto.'});
+  assert.equal(page.searchPending,false);
+  assert.deepEqual(await queryState12(p),before);
+  assert.deepEqual(await hotelNames(p),names);assert.equal(await searchStatus13(p),status);
+  assert.equal(await p.driver.executeScript('return document.querySelector("#results").innerHTML'),markup);
+  assert.equal(await (await p.element('#input-auto-complete')).getAttribute('aria-invalid'),null);
+ }
+ assert.equal(await page.search(' MÁNAUS '),'results');
+ assert.deepEqual(await hotelNames(p),names);
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'MÁNAUS');
+ // Conteudo acompanhado de ignoravel permanece literal: nao remove o caractere para achar Manaus.
+ assert.equal(await page.search('Manaus\u200B'),'empty');
+ assert.equal(await (await p.element('#input-auto-complete')).getAttribute('value'),'Manaus\u200B');
+ assert.equal(await page.search('Manaus'),'results');
+ assert.deepEqual(await page.firstHotel(),{name:'Hotel QA Rio',rating:'9.4',price:'R$ 320,00'});
+ assert.deepEqual(await p.driver.executeScript('return hotels'),before.catalog);
+});

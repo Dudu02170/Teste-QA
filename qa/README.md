@@ -226,3 +226,12 @@ Exercício local, sem Trivago real, backend Java, reservas ou serviços externos
 A fixture recusa destino formado apenas por espaços, controles, formatação ou Unicode ignorável antes de iniciar busca. Mantém a consulta/status anteriores, revisão e carregamento; informa o erro associado ao campo. Digitar destino válido limpa o erro e permite buscar. Não remove caracteres de destinos com conteúdo.
 
 Aceitação: um Selenium novo cobre quatro negativos com consulta anterior preservada e recuperação com Manaus; os 65 anteriores ficam intactos, 66 previstos. Sintaxe aprovada; sonda local reproduziu quatro aceitações antigas e recusas novas. Conferir Actions/logs no PR #1. Fixture local, sem Trivago real, backend Java, reserva ou serviço externo. main.py, Page Object, suporte e dependências preservados. Branch qa/test-automation para main, PR #1 aberto; fora da main.
+
+
+## QA-TQA-018 — Page Object aguardava busca recusada pela fixture (29/12/2026)
+
+A fixture já recusava destinos apenas invisíveis, mas HotelsPage.search aceitava esses argumentos, alterava o campo e esperava resultados que não seriam publicados, terminando por timeout. O Page Object agora aplica a guarda de conteúdo antes de acessar DOM ou marcar busca pendente e retorna o TypeError de argumento existente. Texto com conteúdo e caracteres ignoráveis permanece literal, sem removê-los ou mudar a normalização da fixture.
+
+Aceitação: um Selenium novo cobre cinco argumentos invisíveis com consulta, markup, revisões, status, formulário e catálogo preservados, searchPending falso e sem validação nativa disparada. Confere recuperação com destino acentuado/espaços externos, conteúdo misto literal com resultado vazio e nova busca/coleta válida. Os 66 cenários anteriores e asserções permanecem, 67 previstos. Sonda do método real com driver mínimo reproduz acesso ao DOM antes e recusa imediata depois; conferir Actions e logs no PR #1.
+
+Limites: exercício local; nenhum acesso ao Trivago, backend Java, reserva ou serviço externo. Fixture, main.py, seletores, suporte, adaptadores e dependências preservados. Branch qa/test-automation para main, PR #1 aberto; fora da main.

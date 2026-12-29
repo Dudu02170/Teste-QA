@@ -33,7 +33,7 @@ export class HotelsPage {
   return current!==null&&current!==version;
  }
  async search(city){
-  if(typeof city!=='string'||!city.trim())throw new TypeError('Informe um destino não vazio como texto.');
+  if(typeof city!=='string'||!city.trim()||!/[^\s\p{Cf}\p{Cc}\p{Default_Ignorable_Code_Point}]/u.test(city))throw new TypeError('Informe um destino não vazio como texto.');
   if(this.searchPending)throw new Error('Já existe uma busca em andamento nesta página. Aguarde a conclusão.');
   this.searchPending=true;
   try{
