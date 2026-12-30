@@ -5,6 +5,7 @@
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option><option>Nome (A–Z)</option><option>Nome (Z–A)</option></select></label>
 <label>Avaliação mínima<select id="rating-filter"><option value="">Qualquer avaliação</option><option value="8">8 ou mais</option><option value="9">9 ou mais</option></select></label>
 <label>Preço máximo por diária<select id="price-filter"><option value="">Qualquer preço</option><option value="200">Até R$ 200</option><option value="300">Até R$ 300</option></select></label>
+<label>Nome do hotel<input type="search" id="hotel-name-filter" aria-label="Filtrar pelo nome do hotel" placeholder="Parte do nome"></label>
 <button type="button" id="clear-filters">Limpar filtros</button>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
 <div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
@@ -15,13 +16,14 @@ const searchDelay=Math.min(1000,Math.max(0,Number(new URLSearchParams(location.s
 function filteredRows(){
  const minimum=document.querySelector('#rating-filter').value;
  const maximum=document.querySelector('#price-filter').value;
- return rows.filter(h=>(!minimum||h.rating>=Number(minimum))&&(!maximum||h.price<=Number(maximum)));
+ const name=normalizarDestino(document.querySelector('#hotel-name-filter').value);
+ return rows.filter(h=>(!minimum||h.rating>=Number(minimum))&&(!maximum||h.price<=Number(maximum))&&(!name||normalizarDestino(h.name).includes(name)));
 }
 function updateSearchStatus(){
  if(!hasCompletedSearch||document.querySelector('#results').getAttribute('aria-busy')==='true')return;
  const count=filteredRows().length,minimum=document.querySelector('#rating-filter').value;
  const maximum=document.querySelector('#price-filter').value;
- if(maximum&&rows.length){
+ if((maximum||normalizarDestino(document.querySelector('#hotel-name-filter').value))&&rows.length){
   searchStatus.textContent=count?'Hotéis com filtros em '+completedCity+': '+count+' de '+rows.length+'.':'Nenhum hotel atende aos filtros em '+completedCity+'.';
  }else if(minimum&&rows.length){
   searchStatus.textContent=count?'Hotéis com avaliação mínima em '+completedCity+': '+count+' de '+rows.length+'.':'Nenhum hotel atende à avaliação mínima em '+completedCity+'.';
@@ -51,7 +53,7 @@ function render(){
  });
  if(!nodes.length){
   const empty=document.createElement('p');empty.dataset.testid='no-results';
-  empty.setAttribute('role','status');empty.textContent=rows.length?(document.querySelector('#price-filter').value?'Nenhum hotel atende aos filtros.':'Nenhum hotel atende à avaliação mínima.'):'Nenhum hotel encontrado.';nodes.push(empty);
+  empty.setAttribute('role','status');empty.textContent=rows.length?((document.querySelector('#price-filter').value||normalizarDestino(document.querySelector('#hotel-name-filter').value))?'Nenhum hotel atende aos filtros.':'Nenhum hotel atende à avaliação mínima.'):'Nenhum hotel encontrado.';nodes.push(empty);
  }
  document.querySelector('#results').replaceChildren(...nodes);
 }
@@ -118,7 +120,9 @@ document.querySelector('#search').onsubmit=e=>{
 document.querySelector('select').onchange=()=>render();
 document.querySelector('#rating-filter').onchange=()=>{render();updateSearchStatus();};
 document.querySelector('#price-filter').onchange=()=>{render();updateSearchStatus();};
+document.querySelector('#hotel-name-filter').oninput=()=>{render();updateSearchStatus();};
 document.querySelector('#clear-filters').onclick=()=>{
+ document.querySelector('#hotel-name-filter').value='';
  document.querySelector('#rating-filter').value='';
  document.querySelector('#price-filter').value='';
  render();

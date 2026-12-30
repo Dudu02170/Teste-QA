@@ -235,3 +235,12 @@ A fixture já recusava destinos apenas invisíveis, mas HotelsPage.search aceita
 Aceitação: um Selenium novo cobre cinco argumentos invisíveis com consulta, markup, revisões, status, formulário e catálogo preservados, searchPending falso e sem validação nativa disparada. Confere recuperação com destino acentuado/espaços externos, conteúdo misto literal com resultado vazio e nova busca/coleta válida. Os 66 cenários anteriores e asserções permanecem, 67 previstos. Sonda do método real com driver mínimo reproduz acesso ao DOM antes e recusa imediata depois; conferir Actions e logs no PR #1.
 
 Limites: exercício local; nenhum acesso ao Trivago, backend Java, reserva ou serviço externo. Fixture, main.py, seletores, suporte, adaptadores e dependências preservados. Branch qa/test-automation para main, PR #1 aberto; fora da main.
+
+
+## Nome do hotel na consulta local — 30/12/2026
+
+O novo campo filtra parte do nome sem distinguir acentos/caixa e ignora espaços nas bordas. Combina avaliação, preço e ordenação sem alterar catálogo/cidade. Antes de pesquisar mantém o estado inicial; durante carregamento filtra a projeção sem concluir/reiniciar a busca. Limpar busca conserva o filtro; Limpar filtros remove também o nome e mantém o foco existente na avaliação. Nomes e consultas permanecem literais.
+
+Aceitação: dois Selenium novos verificam interseções, ordem natural, acentos/aspas/HTML literal, vazio/recuperação, status, revisões, limpeza e consulta pendente com resultado da cidade correta. Os 67 anteriores permanecem, 69 previstos; conferir Actions/logs. Sintaxe e sonda do código real com DOM mínimo aprovadas.
+
+Exercício na fixture local, sem Trivago real, main.py, backend Java, reservas ou serviços externos. Page Object, suporte, adaptadores, dependências e catálogo padrão preservados. Branch qa/test-automation, PR #1 em rascunho para main; fora da main.
