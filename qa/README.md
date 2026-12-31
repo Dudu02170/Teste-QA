@@ -244,3 +244,12 @@ O novo campo filtra parte do nome sem distinguir acentos/caixa e ignora espaços
 Aceitação: dois Selenium novos verificam interseções, ordem natural, acentos/aspas/HTML literal, vazio/recuperação, status, revisões, limpeza e consulta pendente com resultado da cidade correta. Os 67 anteriores permanecem, 69 previstos; conferir Actions/logs. Sintaxe e sonda do código real com DOM mínimo aprovadas.
 
 Exercício na fixture local, sem Trivago real, main.py, backend Java, reservas ou serviços externos. Page Object, suporte, adaptadores, dependências e catálogo padrão preservados. Branch qa/test-automation, PR #1 em rascunho para main; fora da main.
+
+
+## Preço mínimo por diária — 31/12/2026
+
+O mínimo de preço combina com máximo, avaliação, nome e ordenação, com limites inclusivos. Faixa sem correspondência mostra estado vazio; Limpar filtros remove o mínimo e Limpar busca mantém os filtros. Antes da pesquisa preserva o estado inicial; durante carregamento não conclui/reinicia a consulta.
+
+Aceitação: dois Selenium novos verificam fronteira de R$ 300, intervalo invertido/vazio/recuperação, campos/foco/limpeza, revisão/catalogo preservados e edição do filtro durante consulta pendente para outra cidade. Os 69 anteriores intactos, 71 previstos. Sintaxe e sonda do código real com DOM mínimo aprovadas; conferir Actions/logs.
+
+Exercício local, sem Trivago real, main.py, backend Java, reserva ou serviços externos. Page Object, suporte, dependências e catálogo padrão preservados. Branch qa/test-automation, PR #1 em rascunho para main; fora da main.
