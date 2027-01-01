@@ -253,3 +253,12 @@ O mínimo de preço combina com máximo, avaliação, nome e ordenação, com li
 Aceitação: dois Selenium novos verificam fronteira de R$ 300, intervalo invertido/vazio/recuperação, campos/foco/limpeza, revisão/catalogo preservados e edição do filtro durante consulta pendente para outra cidade. Os 69 anteriores intactos, 71 previstos. Sintaxe e sonda do código real com DOM mínimo aprovadas; conferir Actions/logs.
 
 Exercício local, sem Trivago real, main.py, backend Java, reserva ou serviços externos. Page Object, suporte, dependências e catálogo padrão preservados. Branch qa/test-automation, PR #1 em rascunho para main; fora da main.
+
+
+## Aviso de faixa de preços invertida — 01/01/2027
+
+Mínimo maior que máximo apresenta aviso com role=alert associado aos dois seletores por aria-describedby e aria-invalid. Faixa válida sem hotéis não é tratada como erro. A orientação acompanha filtros antes da busca e durante carregamento, sem iniciar/concluir/reiniciar pesquisa. Limpar filtros remove o aviso; Limpar busca mantém a faixa e seu aviso, como os critérios existentes. Resultados/status antigos permanecem compatíveis.
+
+Aceitação: dois Selenium novos cobrem associação/estado dos campos, igualdade dos limites, correção/recuperação, consulta vazia válida, revisão/catalogo/foco preservados, faixa editada durante busca retida explicitamente e limpeza independente. Os 71 anteriores e asserções ficam intactos; 73 previstos. Conferir Actions/logs no PR #1.
+
+Exercício local com dados fictícios; sem Trivago real, main.py, backend Java, reserva ou serviços externos. Page Object, suporte, adaptadores, dependências e catálogo padrão preservados. Branch qa/test-automation para main, PR #1 em rascunho; fora da main.

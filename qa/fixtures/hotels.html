@@ -4,8 +4,9 @@
 <p id="destination-error" role="alert"></p>
 <label>Ordenar<select id="sorting-selector"><option>Recomendados</option><option>Avaliação e sugestões</option><option>Menor preço</option><option>Maior preço</option><option>Nome (A–Z)</option><option>Nome (Z–A)</option></select></label>
 <label>Avaliação mínima<select id="rating-filter"><option value="">Qualquer avaliação</option><option value="8">8 ou mais</option><option value="9">9 ou mais</option></select></label>
-<label>Preço mínimo por diária<select id="min-price-filter"><option value="">Qualquer preço</option><option value="200">A partir de R$ 200</option><option value="300">A partir de R$ 300</option></select></label>
-<label>Preço máximo por diária<select id="price-filter"><option value="">Qualquer preço</option><option value="200">Até R$ 200</option><option value="300">Até R$ 300</option></select></label>
+<label>Preço mínimo por diária<select id="min-price-filter" aria-describedby="price-range-error"><option value="">Qualquer preço</option><option value="200">A partir de R$ 200</option><option value="300">A partir de R$ 300</option></select></label>
+<label>Preço máximo por diária<select id="price-filter" aria-describedby="price-range-error"><option value="">Qualquer preço</option><option value="200">Até R$ 200</option><option value="300">Até R$ 300</option></select></label>
+<p id="price-range-error" role="alert"></p>
 <label>Nome do hotel<input type="search" id="hotel-name-filter" aria-label="Filtrar pelo nome do hotel" placeholder="Parte do nome"></label>
 <button type="button" id="clear-filters">Limpar filtros</button>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
@@ -33,7 +34,18 @@ function updateSearchStatus(){
   searchStatus.textContent=count?count+(count===1?' hotel encontrado em ':' hotéis encontrados em ')+completedCity+'.':'Nenhum hotel encontrado em '+completedCity+'.';
  }
 }
+function updatePriceRangeError(){
+ const minimum=document.querySelector('#min-price-filter');
+ const maximum=document.querySelector('#price-filter');
+ const invalid=minimum.value!==''&&maximum.value!==''&&Number(minimum.value)>Number(maximum.value);
+ document.querySelector('#price-range-error').textContent=invalid?'O preço mínimo deve ser menor ou igual ao máximo. Ajuste a faixa de preços.':'';
+ for(const field of [minimum,maximum]){
+  if(invalid)field.setAttribute('aria-invalid','true');
+  else field.removeAttribute('aria-invalid');
+ }
+}
 function render(){
+ updatePriceRangeError();
  document.querySelector('#results').dataset.renderVersion=String(++renderVersion);
  // Ordenar sem consulta concluída mantém o estado inicial/limpo, sem falso vazio.
  if(!hasCompletedSearch){document.querySelector('#results').replaceChildren();return;}
