@@ -262,3 +262,12 @@ Mínimo maior que máximo apresenta aviso com role=alert associado aos dois sele
 Aceitação: dois Selenium novos cobrem associação/estado dos campos, igualdade dos limites, correção/recuperação, consulta vazia válida, revisão/catalogo/foco preservados, faixa editada durante busca retida explicitamente e limpeza independente. Os 71 anteriores e asserções ficam intactos; 73 previstos. Conferir Actions/logs no PR #1.
 
 Exercício local com dados fictícios; sem Trivago real, main.py, backend Java, reserva ou serviços externos. Page Object, suporte, adaptadores, dependências e catálogo padrão preservados. Branch qa/test-automation para main, PR #1 em rascunho; fora da main.
+
+
+## Limpar somente o nome por teclado — 02/01/2027
+
+Esc no campo Nome do hotel limpa somente esse filtro e reaplica a projeção. Mantém foco, destino, avaliação, faixa de preço, ordenação e revisão da pesquisa. Tecla em composição ou repetida é ignorada; os atalhos dos outros campos permanecem. O campo informa o atalho com aria-keyshortcuts/title.
+
+Aceitação: dois Selenium novos cobrem vazio/recuperação, valores completos, foco e catálogo preservados, escopo do atalho e eventos de composição/repetição controlados; pesquisa pendente retida explicitamente continua ocupada até liberar o callback e conclui para a cidade correta. Os 73 anteriores e asserções permanecem; 75 previstos. Conferir Actions/logs no PR #1.
+
+Exercício na fixture local, sem Trivago, main.py, backend Java, reserva, serviço externo ou dado real. Page Object, suporte e dependências preservados. Chrome no CI; outros navegadores/leitor de tela não executados. Branch qa/test-automation, PR #1 para main, ainda fora da main.

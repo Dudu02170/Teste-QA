@@ -7,7 +7,7 @@
 <label>Preço mínimo por diária<select id="min-price-filter" aria-describedby="price-range-error"><option value="">Qualquer preço</option><option value="200">A partir de R$ 200</option><option value="300">A partir de R$ 300</option></select></label>
 <label>Preço máximo por diária<select id="price-filter" aria-describedby="price-range-error"><option value="">Qualquer preço</option><option value="200">Até R$ 200</option><option value="300">Até R$ 300</option></select></label>
 <p id="price-range-error" role="alert"></p>
-<label>Nome do hotel<input type="search" id="hotel-name-filter" aria-label="Filtrar pelo nome do hotel" placeholder="Parte do nome"></label>
+<label>Nome do hotel<input type="search" id="hotel-name-filter" aria-label="Filtrar pelo nome do hotel" placeholder="Parte do nome" aria-keyshortcuts="Escape" title="Esc limpa somente o nome do hotel"></label>
 <button type="button" id="clear-filters">Limpar filtros</button>
 <p id="search-status" role="status" aria-live="polite">Informe um destino para pesquisar.</p>
 <div id="results" data-reset-version="0" data-search-version="0" data-render-version="0"></div>
@@ -136,6 +136,14 @@ document.querySelector('#rating-filter').onchange=()=>{render();updateSearchStat
 document.querySelector('#min-price-filter').onchange=()=>{render();updateSearchStatus();};
 document.querySelector('#price-filter').onchange=()=>{render();updateSearchStatus();};
 document.querySelector('#hotel-name-filter').oninput=()=>{render();updateSearchStatus();};
+document.querySelector('#hotel-name-filter').addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||event.isComposing||event.repeat)return;
+ // Limpa somente este filtro; não reinicia a consulta nem muda as demais escolhas.
+ event.preventDefault();
+ event.currentTarget.value='';
+ render();
+ updateSearchStatus();
+});
 document.querySelector('#clear-filters').onclick=()=>{
  document.querySelector('#min-price-filter').value='';
  document.querySelector('#hotel-name-filter').value='';
